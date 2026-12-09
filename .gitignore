@@ -1,0 +1,26 @@
+# Dependências e builds
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+.tools/
+
+# Dados pessoais, histórico, configurações e cookies (NUNCA versionar!)
+data/
+cookies.txt
+*.cookies.txt
+settings.json
+history.json
+
+# Motores binários baixados automaticamente pelos scripts de setup
+bin/
+src-tauri/resources/bin/
+src-tauri/resources/WebView2Loader.dll
+
+# Arquivos temporários e logs
+*.log
+*.part
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db

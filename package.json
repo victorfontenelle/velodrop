@@ -1,0 +1,73 @@
+{
+  "name": "velodrop",
+  "version": "1.0.0",
+  "description": "Downloader desktop moderno e resiliente para YouTube, Instagram, TikTok e mais",
+  "author": "VeloDrop",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "start": "electron .",
+    "server": "node server/index.js",
+    "desktop": "node scripts/launch-desktop.js",
+    "build:exe": "electron-builder --win",
+    "build:rust": "tauri build"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "build": {
+    "appId": "com.velodrop.desktop",
+    "productName": "VeloDrop",
+    "compression": "normal",
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "server/**/*",
+      "public/**/*",
+      "build/icon.ico",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin",
+        "filter": [
+          "*.exe"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "VeloDrop",
+      "runAfterFinish": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "language": "1046"
+    }
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}

@@ -2,13 +2,13 @@
 
 Aplicativo desktop leve e moderno para baixar vídeos, áudios MP3, GIFs e figurinhas do **YouTube, Instagram (Reels, Posts e Stories), TikTok (sem marca d'água)** e mais de 1.000 sites — alimentado por **`yt-dlp`**, **`FFmpeg`** e **`QuickJS-NG`**.
 
-> **Download pronto para Windows (x64):** baixe o instalador `VeloDrop_1.0.1_x64-setup.exe` diretamente na aba [**Releases**](https://github.com/victorfontenelle/velodrop/releases/latest) — já vem com `yt-dlp`, `FFmpeg` e `QuickJS-NG` embutidos (sem precisar instalar Node.js nem Python).
+> **Download pronto para Windows (x64):** baixe o instalador `VeloDrop_1.1.0_x64-setup.exe` diretamente na aba [**Releases**](https://github.com/victorfontenelle/velodrop/releases/latest) — já vem com `yt-dlp` (Nightly), `FFmpeg` e `QuickJS-NG` embutidos (sem precisar instalar Node.js nem Python).
 
 ---
 
 ## Principais Recursos
 
-- **Visual moderno e adaptativo:** modo escuro/claro e cores ambiente que se adaptam automaticamente à plataforma colada (**YouTube**, **Instagram** ou **TikTok**).
+- **Visual Obsidian Pro + Sidebar Studio:** interface nativa inspirada em Linear/Raycast com barra lateral fixa (`Baixar`, `Fila ao Vivo`, `Histórico`, `Lote`), tema escuro Obsidian e claro Porcelain, atalhos de teclado (`Ctrl+V`, `1–4`, `Ctrl+,`), drag-and-drop global de links e acento cromático adaptativo por plataforma (**YouTube**, **Instagram** e **TikTok**).
 - **Escolha real de resolução:** detecta automaticamente **4K (2160p), 2K (1440p), Full HD (1080p), HD (720p), 480p e 360p**, respeitando vídeos verticais 9:16 (Shorts, Reels e TikTok) e `60fps`.
 - **Compatibilidade real com WhatsApp (`H.264 + AAC LC`):** inspeciona os codecs reais com `ffprobe` e converte automaticamente vídeos em `VP9 / AV1 / HEVC / Opus / HE-AAC` para `H.264 (yuv420p) + AAC LC + faststart`.
 - **Áudio em alta fidelidade:** extração em **MP3, M4A, FLAC ou WAV** (até **320 kbps**) com **capa embutida** e **tags ID3**.
@@ -56,7 +56,7 @@ node scripts/install-slim-binaries.js
 npm run build:rust
 ```
 
-O instalador gerado ficará em `src-tauri/target/release/bundle/nsis/VeloDrop_1.0.1_x64-setup.exe`.
+O instalador gerado ficará em `src-tauri/target/release/bundle/nsis/VeloDrop_1.1.0_x64-setup.exe`.
 
 ### Rodar via Node.js (modo desenvolvimento rápido)
 

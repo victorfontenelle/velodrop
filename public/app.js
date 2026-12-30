@@ -1,5 +1,50 @@
 const $ = (id) => document.getElementById(id);
 
+const ICONS = {
+  play: `<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+  folder: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`,
+  close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`,
+  music: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+  film: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>`,
+  stop: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" stroke="none"/></svg>`,
+  youtube: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>`,
+  instagram: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`,
+  tiktok: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>`
+};
+
+function renderThumbWithFallback(item, compact = false) {
+  const isAudio = item.mode === 'audio';
+  const platId = item.platform?.id || 'other';
+  const platName = item.platform?.name || 'Mídia';
+  const fallbackIcon = isAudio
+    ? ICONS.music
+    : platId === 'youtube'
+      ? ICONS.youtube
+      : platId === 'instagram'
+        ? ICONS.instagram
+        : platId === 'tiktok'
+          ? ICONS.tiktok
+          : ICONS.film;
+
+  const fallbackLayer = `
+    <div class="thumb-brand-fallback plat-${escapeHtml(platId)} ${compact ? 'compact' : ''}">
+      ${fallbackIcon}
+      ${compact ? '' : `<span>${escapeHtml(platName)}</span>`}
+    </div>
+  `;
+
+  if (!item.thumbnail) return fallbackLayer;
+  return `${fallbackLayer}<img src="${escapeHtml(thumbProxyUrl(item.thumbnail))}" alt="" loading="lazy" onerror="this.remove()" />`;
+}
+
+const VIEW_TITLES = {
+  home: 'Estúdio de Download',
+  queue: 'Fila ao Vivo',
+  history: 'Histórico',
+  batch: 'Download em Lote'
+};
+
 const state = {
   settings: null,
   engine: null,
@@ -14,9 +59,10 @@ const state = {
   selectedGifPreset: 'balanced',
   jobs: [],
   history: [],
-  activeWorkspaceTab: 'queue',
+  activeView: 'home',
   activeSettingsTab: 'general',
   historyFilter: '',
+  historyTypeFilter: 'all',
   lastAnalyzeUrl: ''
 };
 
@@ -116,6 +162,11 @@ function detectClientPlatform(raw) {
   return null;
 }
 
+function extractFirstUrl(text) {
+  const match = String(text || '').match(/https?:\/\/[^\s<>"']+/i);
+  return match ? match[0].trim() : '';
+}
+
 function showToast(message, type = 'info', duration = 3600) {
   const container = $('toastContainer');
   const el = document.createElement('div');
@@ -143,14 +194,49 @@ async function apiFetch(url, options = {}) {
 }
 
 // ============================================================
-// Tema & Ambiente por Plataforma
+// Navegação Sidebar Studio & Tema
 // ============================================================
+
+function switchView(view) {
+  const valid = ['home', 'queue', 'history', 'batch'].includes(view) ? view : 'home';
+  state.activeView = valid;
+
+  $('stageTitle').textContent = VIEW_TITLES[valid];
+
+  document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.view === valid);
+  });
+
+  $('viewHome').classList.toggle('hidden', valid !== 'home');
+  $('viewQueue').classList.toggle('hidden', valid !== 'queue');
+  $('viewHistory').classList.toggle('hidden', valid !== 'history');
+  $('viewBatch').classList.toggle('hidden', valid !== 'batch');
+
+  const scrollEl = document.querySelector('.stage-scroll');
+  if (scrollEl) scrollEl.scrollTop = 0;
+
+  if (valid === 'batch') {
+    setTimeout(() => $('batchTextarea').focus(), 40);
+  }
+  updateWorkspaceToolButtons();
+}
 
 function applyTheme(theme) {
   const mode = theme === 'light' ? 'light' : 'dark';
   document.documentElement.dataset.theme = mode;
-  $('themeIconSun').classList.toggle('hidden', mode !== 'dark');
-  $('themeIconMoon').classList.toggle('hidden', mode === 'dark');
+  $('themeDarkBtn')?.classList.toggle('active', mode === 'dark');
+  $('themeLightBtn')?.classList.toggle('active', mode === 'light');
+}
+
+async function setThemePreference(next) {
+  applyTheme(next);
+  if (state.settings) {
+    state.settings.theme = next;
+    await apiFetch('/api/settings', {
+      method: 'PUT',
+      body: JSON.stringify({ theme: next })
+    }).catch(() => {});
+  }
 }
 
 function applyPlatformAmbient(platformId) {
@@ -163,13 +249,16 @@ function syncUrlInputVisuals() {
   $('clearUrlBtn').classList.toggle('hidden', !val);
   const detected = detectClientPlatform(val);
   const badge = $('detectedPlatformBadge');
+  const leadIcon = $('commandLeadingIcon');
 
   if (detected) {
     badge.textContent = detected.label;
     badge.classList.remove('hidden');
+    leadIcon?.classList.add('hidden');
     applyPlatformAmbient(detected.id);
   } else {
     badge.classList.add('hidden');
+    leadIcon?.classList.remove('hidden');
     if (!state.media) applyPlatformAmbient('default');
   }
 }
@@ -190,6 +279,7 @@ async function bootstrap() {
     applyTheme(state.settings.theme);
     renderEngineStatus();
     renderFolderChips();
+    renderCookiesSidebarDot();
     renderQueue();
     renderHistory();
 
@@ -199,7 +289,6 @@ async function bootstrap() {
 
     connectSse();
 
-    // Verifica discretamente se existe atualização do yt-dlp
     if (state.settings.autoCheckUpdates) {
       checkUpdateSilent();
     }
@@ -281,7 +370,8 @@ function renderEngineStatus() {
 
   if (e.ready) {
     dot.className = 'status-dot ok';
-    txt.textContent = `yt-dlp ${e.ytdlp.version} • FFmpeg OK`;
+    const shortVer = String(e.ytdlp.version || '').split('.').slice(0, 3).join('.');
+    txt.textContent = `yt-dlp ${shortVer || 'OK'} • FFmpeg`;
   } else {
     dot.className = 'status-dot err';
     txt.textContent = 'Motor incompleto';
@@ -289,14 +379,23 @@ function renderEngineStatus() {
 
   $('diagYtDlpVer').textContent = e.ytdlp?.version || 'Não instalado';
   $('diagFfmpegVer').textContent = e.ffmpeg?.version || 'Não instalado';
-  if ($('diagJsName')) $('diagJsName').textContent = e.jsRuntime?.name || 'JS Runtime';
+  if ($('diagJsName')) $('diagJsName').textContent = e.jsRuntime?.name || 'QuickJS-NG';
   $('diagNodeVer').textContent = e.jsRuntime?.version || '—';
+}
+
+function renderCookiesSidebarDot() {
+  const active = Boolean(state.cookiesInfo?.exists && state.settings?.cookieSource === 'file');
+  $('sidebarCookiesDot')?.classList.toggle('hidden', !active);
 }
 
 function renderFolderChips() {
   if (!state.settings) return;
-  $('heroFolderPath').textContent = state.settings.downloadDir;
-  $('setDownloadDir').value = state.settings.downloadDir;
+  const fullPath = state.settings.downloadDir || '';
+  const parts = fullPath.split(/[\\/]/).filter(Boolean);
+  const compact = parts.length > 2 ? `…\\${parts.slice(-2).join('\\')}` : fullPath;
+  $('heroFolderPath').textContent = compact || fullPath;
+  $('heroFolderChip').title = `Pasta de destino: ${fullPath} (clique para alterar)`;
+  $('setDownloadDir').value = fullPath;
 }
 
 // ============================================================
@@ -309,6 +408,10 @@ async function analyzeUrl(rawUrl, options = {}) {
     showToast('Cole um link primeiro.', 'error');
     $('urlInput').focus();
     return;
+  }
+
+  if (state.activeView !== 'home') {
+    switchView('home');
   }
 
   state.lastAnalyzeUrl = url;
@@ -367,27 +470,31 @@ function showAnalyzeError(details) {
 function renderMediaStudio(media) {
   applyPlatformAmbient(media.platform?.id);
 
-  // Thumbnail com proxy seguro
+  // Thumbnail + Ambient Glow Backdrop
   const img = $('previewThumb');
+  const glow = $('previewThumbGlow');
   const fallback = $('previewThumbFallback');
   if (media.thumbnail) {
-    img.src = thumbProxyUrl(media.thumbnail);
+    const proxied = thumbProxyUrl(media.thumbnail);
+    img.src = proxied;
     img.classList.remove('hidden');
     fallback.classList.add('hidden');
+    if (glow) glow.style.backgroundImage = `url("${proxied}")`;
     img.onerror = () => {
       img.classList.add('hidden');
       fallback.classList.remove('hidden');
+      if (glow) glow.style.backgroundImage = 'none';
     };
   } else {
     img.classList.add('hidden');
     fallback.classList.remove('hidden');
+    if (glow) glow.style.backgroundImage = 'none';
   }
 
   $('previewPlatformTag').textContent = media.platform?.name || 'Web';
   const durStr = formatDuration(media.duration);
   $('previewDurationTag').textContent = durStr || (media.isPlaylist ? `${media.entryCount} itens` : 'Mídia');
 
-  // Badge "Sem marca d'água" para TikTok
   const isTikTok = media.platform?.id === 'tiktok';
   $('previewWatermarkTag').classList.toggle('hidden', !(isTikTok && media.watermarkFreeAvailable));
 
@@ -406,7 +513,6 @@ function renderMediaStudio(media) {
     orientEl.classList.add('hidden');
   }
 
-  // Aviso opcional (ex: fallback de cookies)
   const warnBox = $('previewWarningBox');
   if (media.warning) {
     warnBox.textContent = media.warning;
@@ -415,7 +521,6 @@ function renderMediaStudio(media) {
     warnBox.classList.add('hidden');
   }
 
-  // Banner de playlist / carrossel
   const plBanner = $('playlistBanner');
   const plSwitchBtn = $('playlistSwitchBtn');
   if (media.isPlaylist) {
@@ -441,7 +546,6 @@ function renderMediaStudio(media) {
   if (exactMatch) {
     state.selectedResolution = exactMatch.resolution;
   } else if (resolutions.length > 0) {
-    // Escolhe a melhor <= 1080 se padrão for 1080, ou a mais alta disponível
     const targetNum = Number(preferredRes);
     const closest = Number.isFinite(targetNum)
       ? resolutions.find((r) => Number(r.resolution) <= targetNum) || resolutions[0]
@@ -468,12 +572,10 @@ function renderMediaStudio(media) {
       : 'Legendas detectadas ✓'
     : 'Nenhuma legenda detectada';
 
-  // Estimativa de áudio
   $('audioSizeHint').textContent = media.audioEstimateBytes
     ? `Estimado ~${formatBytes(media.audioEstimateBytes)}`
     : 'Extração via FFmpeg';
 
-  // Limpa campos de trim ao analisar novo link e define trecho seguro padrão pro GIF
   $('trimStartInput').value = '';
   $('trimEndInput').value = '';
   $('trimAccordion').open = false;
@@ -566,7 +668,7 @@ function applyQuickGifDuration(durKey) {
     $('gifStartInput').value = '00:00';
     $('gifEndInput').value = vidDur > 0 ? formatTimecodeSec(Math.min(vidDur, 30)) : '';
     if (vidDur > 30) {
-      showToast('Para manter o GIF compatível com WhatsApp, o limite rápido foi ajustado para 30s (você pode editar manualmente).', 'info', 4500);
+      showToast('Limite rápido ajustado para 30s para compatibilidade com WhatsApp (editável manualmente).', 'info', 4500);
     }
     setActiveQuickGifDur('full');
     updateDownloadCtaLabel();
@@ -716,13 +818,20 @@ async function startConfiguredDownload() {
       throw new Error(data.error || 'Falha ao iniciar download.');
     }
     showToast('Adicionado à fila de downloads!', 'success');
-    switchWorkspaceTab('queue');
-    $('queuePane').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    $('homeQueueBlock')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } catch (err) {
     showToast(err.message, 'error');
   } finally {
     $('startDownloadBtn').disabled = false;
   }
+}
+
+function updateBatchCount() {
+  const lines = $('batchTextarea')
+    .value.split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => /^https?:\/\//i.test(l));
+  $('batchCountPill').textContent = `${lines.length} ${lines.length === 1 ? 'link' : 'links'}`;
 }
 
 async function startBatchDownload() {
@@ -757,13 +866,13 @@ async function startBatchDownload() {
     const failed = data.errors?.length || 0;
     showToast(
       failed > 0
-        ? `${added} link(s) na fila (${failed} link(s) inválido(s) ignorado(s)).`
+        ? `${added} link(s) na fila (${failed} inválido(s) ignorado(s)).`
         : `${added} download(s) adicionados à fila!`,
       'success'
     );
     $('batchTextarea').value = '';
-    $('batchPanel').classList.add('hidden');
-    switchWorkspaceTab('queue');
+    updateBatchCount();
+    switchView('queue');
   } catch (err) {
     showToast(err.message, 'error');
   } finally {
@@ -772,37 +881,117 @@ async function startBatchDownload() {
 }
 
 // ============================================================
-// Renderização da Fila e Histórico
+// Renderização da Fila, Histórico & Dock da Home
 // ============================================================
-
-function switchWorkspaceTab(tab) {
-  state.activeWorkspaceTab = tab;
-  $('tabQueueBtn').classList.toggle('active', tab === 'queue');
-  $('tabHistoryBtn').classList.toggle('active', tab === 'history');
-  $('queuePane').classList.toggle('hidden', tab !== 'queue');
-  $('historyPane').classList.toggle('hidden', tab !== 'history');
-  $('historySearchWrap').classList.toggle('hidden', tab !== 'history');
-  updateWorkspaceToolButtons();
-}
 
 function updateWorkspaceToolButtons() {
   const hasFinishedQueue = state.jobs.some((j) => ['completed', 'error', 'cancelled'].includes(j.status));
-  $('clearQueueBtn').classList.toggle(
-    'hidden',
-    !(state.activeWorkspaceTab === 'queue' && hasFinishedQueue)
-  );
-  $('clearHistoryBtn').classList.toggle(
-    'hidden',
-    !(state.activeWorkspaceTab === 'history' && state.history.length > 0)
-  );
+  $('clearQueueBtn')?.classList.toggle('hidden', !hasFinishedQueue);
+  $('homeClearQueueBtn')?.classList.toggle('hidden', !hasFinishedQueue);
+  $('clearHistoryBtn')?.classList.toggle('hidden', state.history.length === 0);
+}
+
+function renderLiveTopbarPill() {
+  const activeJobs = state.jobs.filter((j) => ['queued', 'downloading', 'processing'].includes(j.status));
+  const pill = $('liveActivityPill');
+  const txt = $('liveActivityText');
+  if (!pill || !txt) return;
+
+  if (activeJobs.length === 0) {
+    pill.classList.add('hidden');
+  } else {
+    const totalSpeed = activeJobs.reduce((acc, j) => acc + (Number(j.speed) || 0), 0);
+    const speedPart = totalSpeed > 0 ? ` • ${formatSpeed(totalSpeed)}` : '';
+    txt.textContent = `${activeJobs.length} ativo${activeJobs.length > 1 ? 's' : ''}${speedPart}`;
+    pill.classList.remove('hidden');
+  }
+
+  // Atualiza também os KPIs da View Fila
+  const doneCount = state.jobs.filter((j) => j.status === 'completed').length;
+  const totalSpeed = activeJobs.reduce((acc, j) => acc + (Number(j.speed) || 0), 0);
+  if ($('statActiveCount')) $('statActiveCount').textContent = String(activeJobs.length);
+  if ($('statDoneCount')) $('statDoneCount').textContent = String(doneCount);
+  if ($('statTotalSpeed')) $('statTotalSpeed').textContent = totalSpeed > 0 ? formatSpeed(totalSpeed) : '0 MB/s';
+}
+
+function renderHomeActivityDock() {
+  const hasQueue = state.jobs.length > 0;
+  const hasHistory = state.history.length > 0;
+
+  // Bloco da Fila na Home (até 4 itens)
+  const homeQueueBlock = $('homeQueueBlock');
+  const homeQueueList = $('homeQueueList');
+  if (hasQueue) {
+    homeQueueBlock.classList.remove('hidden');
+    $('homeQueuePill').textContent = String(state.jobs.length);
+    homeQueueList.innerHTML = state.jobs.slice(0, 4).map(renderJobCardHtml).join('');
+  } else {
+    homeQueueBlock.classList.add('hidden');
+    homeQueueList.innerHTML = '';
+  }
+
+  // Bloco de Recentes (4 cards visuais compactos)
+  const homeRecentBlock = $('homeRecentBlock');
+  const homeRecentGrid = $('homeRecentGrid');
+  if (hasHistory) {
+    homeRecentBlock.classList.remove('hidden');
+    homeRecentGrid.innerHTML = state.history.slice(0, 4).map(renderRecentTileHtml).join('');
+  } else {
+    homeRecentBlock.classList.add('hidden');
+    homeRecentGrid.innerHTML = '';
+  }
+
+  // Onboarding só quando não tem fila nem histórico
+  $('homeOnboardingBlock').classList.toggle('hidden', hasQueue || hasHistory);
+}
+
+function renderRecentTileHtml(item) {
+  const isAudio = item.mode === 'audio';
+  const isAudioSticker = item.mode === 'gif' && item.gifFormat === 'sticker_audio';
+  const isGif = item.mode === 'gif' || /\.(gif|webp)$/i.test(item.filePath || '');
+  const tag = isAudio
+    ? (item.audioFormat || 'MP3').toUpperCase()
+    : isAudioSticker
+      ? 'STICKER'
+      : isGif
+        ? (item.gifFormat || 'GIF').toUpperCase()
+        : `${item.resolution === 'best' ? 'MAX' : `${item.resolution}p`}`;
+
+  const thumbHtml = renderThumbWithFallback(item, false);
+
+  return `
+    <article class="recent-card">
+      <div class="recent-thumb" data-action="play-media" data-path="${escapeHtml(item.filePath || '')}" data-title="${escapeHtml(item.title)}" data-mode="${escapeHtml(item.mode)}" data-thumb="${escapeHtml(item.thumbnail || '')}">
+        ${thumbHtml}
+        <div class="recent-play-overlay">
+          <span class="play-circle">${ICONS.play}</span>
+        </div>
+        <span class="recent-format-tag mono">${escapeHtml(tag)}</span>
+      </div>
+      <div class="recent-body">
+        <div class="recent-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+        <div class="recent-footer">
+          <span>${escapeHtml(item.platform?.name || 'Web')}${item.fileSize ? ` • ${formatBytes(item.fileSize)}` : ''}</span>
+          <button type="button" class="recent-folder-btn" data-action="open-folder" data-path="${escapeHtml(item.filePath || item.outputDir)}" title="Mostrar na pasta">
+            ${ICONS.folder}
+          </button>
+        </div>
+      </div>
+    </article>
+  `;
 }
 
 function renderQueue() {
   const list = $('queueList');
   const empty = $('queueEmptyState');
   const activeCount = state.jobs.filter((j) => ['queued', 'downloading', 'processing'].includes(j.status)).length;
-  $('queueCountBadge').textContent = String(activeCount > 0 ? activeCount : state.jobs.length);
+  const badge = $('queueCountBadge');
+  badge.textContent = String(activeCount > 0 ? activeCount : state.jobs.length);
+  badge.classList.toggle('is-live', activeCount > 0);
+
   updateWorkspaceToolButtons();
+  renderLiveTopbarPill();
+  renderHomeActivityDock();
 
   if (state.jobs.length === 0) {
     list.innerHTML = '';
@@ -856,28 +1045,34 @@ function renderJobCardHtml(job) {
     metricsRight.push('FFmpeg');
   }
 
-  const thumbHtml = job.thumbnail
-    ? `<img src="${escapeHtml(thumbProxyUrl(job.thumbnail))}" alt="" loading="lazy" onerror="this.style.display='none'" />`
-    : `<div class="dl-thumb-placeholder">▶</div>`;
+  const thumbInner = renderThumbWithFallback(job, true);
+
+  const isCompleted = job.status === 'completed';
+  const thumbAttrs = isCompleted
+    ? `class="dl-thumb clickable" data-action="play-media" data-path="${escapeHtml(job.filePath || '')}" data-title="${escapeHtml(job.title)}" data-mode="${escapeHtml(job.mode)}" data-thumb="${escapeHtml(job.thumbnail || '')}"`
+    : `class="dl-thumb"`;
 
   let actionsHtml = '';
   if (['queued', 'downloading', 'processing'].includes(job.status)) {
     actionsHtml = `
       <button type="button" class="dl-action-btn danger" data-action="cancel" data-id="${escapeHtml(job.id)}">
-        Cancelar
+        ${ICONS.stop}
+        <span>Cancelar</span>
       </button>
     `;
-  } else if (job.status === 'completed') {
+  } else if (isCompleted) {
     const playLabel = isAudio ? 'Ouvir' : isAudioSticker ? 'Assistir' : isGif ? 'Ver GIF' : 'Assistir';
     actionsHtml = `
       <button type="button" class="dl-action-btn primary" data-action="play-media" data-path="${escapeHtml(job.filePath || '')}" data-title="${escapeHtml(job.title)}" data-mode="${escapeHtml(job.mode)}" data-thumb="${escapeHtml(job.thumbnail || '')}">
-        ▶ ${playLabel}
+        ${ICONS.play}
+        <span>${playLabel}</span>
       </button>
       <button type="button" class="dl-action-btn" data-action="open-folder" data-path="${escapeHtml(job.filePath || job.outputDir)}">
-        Pasta
+        ${ICONS.folder}
+        <span>Pasta</span>
       </button>
-      <button type="button" class="dl-action-btn" data-action="remove-job" data-id="${escapeHtml(job.id)}" title="Remover da fila">
-        ×
+      <button type="button" class="dl-action-btn icon-sq" data-action="remove-job" data-id="${escapeHtml(job.id)}" title="Remover da fila">
+        ${ICONS.close}
       </button>
     `;
   } else {
@@ -890,10 +1085,11 @@ function renderJobCardHtml(job) {
     actionsHtml = `
       ${sugBtn}
       <button type="button" class="dl-action-btn" data-action="retry" data-id="${escapeHtml(job.id)}">
-        Tentar de novo
+        ${ICONS.refresh}
+        <span>Tentar de novo</span>
       </button>
-      <button type="button" class="dl-action-btn" data-action="remove-job" data-id="${escapeHtml(job.id)}" title="Remover">
-        ×
+      <button type="button" class="dl-action-btn icon-sq" data-action="remove-job" data-id="${escapeHtml(job.id)}" title="Remover">
+        ${ICONS.close}
       </button>
     `;
   }
@@ -905,14 +1101,17 @@ function renderJobCardHtml(job) {
 
   return `
     <article class="dl-card status-${escapeHtml(job.status)}">
-      <div class="dl-thumb">${thumbHtml}</div>
+      <div ${thumbAttrs}>
+        ${thumbInner}
+        ${isCompleted ? `<div class="dl-thumb-play">${ICONS.play}</div>` : ''}
+      </div>
       <div class="dl-info">
         <div class="dl-top-row">
           <span class="dl-title" title="${escapeHtml(job.title)}">${escapeHtml(job.title)}</span>
         </div>
         <div class="dl-badges">
           <span class="dl-pill">${escapeHtml(job.platform?.name || 'Web')}</span>
-          <span class="dl-pill ${isAudio ? 'pill-audio' : isGif ? 'pill-gif' : 'pill-video'}">${escapeHtml(formatBadge)}</span>
+          <span class="dl-pill mono ${isAudio ? 'pill-audio' : isGif ? 'pill-gif' : 'pill-video'}">${escapeHtml(formatBadge)}</span>
           ${wmBadge}
         </div>
         <div class="progress-wrap">
@@ -936,19 +1135,34 @@ function renderHistory() {
   const empty = $('historyEmptyState');
   $('historyCountBadge').textContent = String(state.history.length);
   updateWorkspaceToolButtons();
+  renderHomeActivityDock();
 
   const q = state.historyFilter.trim().toLowerCase();
-  const filtered = q
-    ? state.history.filter(
-        (h) =>
-          (h.title || '').toLowerCase().includes(q) ||
-          (h.uploader || '').toLowerCase().includes(q) ||
-          (h.platform?.name || '').toLowerCase().includes(q)
-      )
-    : state.history;
+  const typeFilter = state.historyTypeFilter;
+
+  const filtered = state.history.filter((h) => {
+    const isAudio = h.mode === 'audio';
+    const isGif = h.mode === 'gif' || /\.(gif|webp)$/i.test(h.filePath || '');
+    if (typeFilter === 'video' && (isAudio || isGif)) return false;
+    if (typeFilter === 'audio' && !isAudio) return false;
+    if (typeFilter === 'gif' && !isGif) return false;
+    if (!q) return true;
+    return (
+      (h.title || '').toLowerCase().includes(q) ||
+      (h.uploader || '').toLowerCase().includes(q) ||
+      (h.platform?.name || '').toLowerCase().includes(q)
+    );
+  });
 
   if (filtered.length === 0) {
     list.innerHTML = '';
+    if (state.history.length > 0 && (q || typeFilter !== 'all')) {
+      $('historyEmptyTitle').textContent = 'Nenhum item corresponde ao filtro';
+      $('historyEmptySub').textContent = 'Tente limpar a busca ou selecionar "Todos" nos filtros acima.';
+    } else {
+      $('historyEmptyTitle').textContent = 'Seu histórico aparecerá aqui';
+      $('historyEmptySub').textContent = 'Todos os vídeos, áudios MP3 e GIFs baixados ficam organizados para reproduzir ou abrir na pasta em 1 clique.';
+    }
     empty.classList.remove('hidden');
     return;
   }
@@ -966,9 +1180,8 @@ function renderHistory() {
           : isGif
             ? `${(item.gifFormat || (item.filePath?.endsWith('.webp') ? 'webp' : 'gif')).toUpperCase()} WhatsApp`
             : `${item.resolution === 'best' ? 'MAX' : `${item.resolution}p`} MP4`;
-      const thumbHtml = item.thumbnail
-        ? `<img src="${escapeHtml(thumbProxyUrl(item.thumbnail))}" alt="" loading="lazy" onerror="this.style.display='none'" />`
-        : `<div class="dl-thumb-placeholder">▶</div>`;
+
+      const thumbInner = renderThumbWithFallback(item, true);
 
       const metaBits = [
         item.uploader,
@@ -978,14 +1191,17 @@ function renderHistory() {
 
       return `
         <article class="dl-card">
-          <div class="dl-thumb">${thumbHtml}</div>
+          <div class="dl-thumb clickable" data-action="play-media" data-path="${escapeHtml(item.filePath || '')}" data-title="${escapeHtml(item.title)}" data-mode="${escapeHtml(item.mode)}" data-thumb="${escapeHtml(item.thumbnail || '')}">
+            ${thumbInner}
+            <div class="dl-thumb-play">${ICONS.play}</div>
+          </div>
           <div class="dl-info">
             <div class="dl-top-row">
               <span class="dl-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</span>
             </div>
             <div class="dl-badges">
               <span class="dl-pill">${escapeHtml(item.platform?.name || 'Web')}</span>
-              <span class="dl-pill ${isAudio ? 'pill-audio' : isGif ? 'pill-gif' : 'pill-video'}">${escapeHtml(badge)}</span>
+              <span class="dl-pill mono ${isAudio ? 'pill-audio' : isGif ? 'pill-gif' : 'pill-video'}">${escapeHtml(badge)}</span>
             </div>
             <div class="dl-metrics">
               <span>${escapeHtml(metaBits.join(' • '))}</span>
@@ -993,16 +1209,18 @@ function renderHistory() {
           </div>
           <div class="dl-actions">
             <button type="button" class="dl-action-btn primary" data-action="play-media" data-path="${escapeHtml(item.filePath || '')}" data-title="${escapeHtml(item.title)}" data-mode="${escapeHtml(item.mode)}" data-thumb="${escapeHtml(item.thumbnail || '')}">
-              ▶ ${isAudio ? 'Ouvir' : isAudioSticker ? 'Assistir' : isGif ? 'Ver GIF' : 'Assistir'}
+              ${ICONS.play}
+              <span>${isAudio ? 'Ouvir' : isAudioSticker ? 'Assistir' : isGif ? 'Ver GIF' : 'Assistir'}</span>
             </button>
             <button type="button" class="dl-action-btn" data-action="open-folder" data-path="${escapeHtml(item.filePath || item.outputDir)}">
-              Pasta
+              ${ICONS.folder}
+              <span>Pasta</span>
             </button>
-            <button type="button" class="dl-action-btn" data-action="redownload" data-url="${escapeHtml(item.url)}">
-              Reanalisar
+            <button type="button" class="dl-action-btn icon-sq" data-action="redownload" data-url="${escapeHtml(item.url)}" title="Reanalisar link">
+              ${ICONS.refresh}
             </button>
-            <button type="button" class="dl-action-btn danger" data-action="delete-history" data-id="${escapeHtml(item.id)}" title="Remover do histórico">
-              ×
+            <button type="button" class="dl-action-btn icon-sq danger" data-action="delete-history" data-id="${escapeHtml(item.id)}" title="Remover do histórico">
+              ${ICONS.close}
             </button>
           </div>
         </article>
@@ -1011,12 +1229,12 @@ function renderHistory() {
     .join('');
 }
 
-// Delegação de eventos para Queue e History
+// Delegação de eventos para Queue, History e Home Dock
 async function handleListAction(e) {
-  const btn = e.target.closest('button[data-action]');
-  if (!btn) return;
+  const target = e.target.closest('[data-action]');
+  if (!target) return;
 
-  const { action, id, path: targetPath, url, title, mode, thumb } = btn.dataset;
+  const { action, id, path: targetPath, url, title, mode, thumb } = target.dataset;
 
   try {
     if (action === 'cancel') {
@@ -1046,9 +1264,9 @@ async function handleListAction(e) {
       });
       if (!ok) showToast(data.error || 'Arquivo não encontrado no disco.', 'error');
     } else if (action === 'redownload' && url) {
+      switchView('home');
       $('urlInput').value = url;
       syncUrlInputVisuals();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
       analyzeUrl(url);
     } else if (action === 'open-cookies') {
       openSettingsModal('cookies');
@@ -1061,7 +1279,7 @@ async function handleListAction(e) {
 }
 
 // ============================================================
-// Player Embutido (Vídeo e Áudio)
+// Player Embutido (Vídeo, GIF e Áudio)
 // ============================================================
 
 let currentPlayerFilePath = '';
@@ -1180,6 +1398,7 @@ function renderCookiesBox() {
   const loaded = Boolean(info?.exists);
   $('cookiesEmptyBox').classList.toggle('hidden', loaded);
   $('cookiesLoadedBox').classList.toggle('hidden', !loaded);
+  renderCookiesSidebarDot();
 
   if (loaded) {
     $('cookiesMetaText').textContent = `${formatBytes(info.size)} • ${formatDateShort(info.updatedAt)}`;
@@ -1212,6 +1431,7 @@ async function saveSettingsFromModal() {
     state.settings = data.settings;
     state.cookiesInfo = data.cookiesInfo;
     renderFolderChips();
+    renderCookiesSidebarDot();
     closeSettingsModal();
     showToast('Configurações salvas!', 'success');
   } catch (err) {
@@ -1321,11 +1541,90 @@ async function runEngineUpdateInteractive() {
   }
 }
 
+async function pasteClipboardAndAnalyze() {
+  try {
+    const clip = (await navigator.clipboard.readText()).trim();
+    const url = extractFirstUrl(clip);
+    if (!url) return showToast('Nenhum link encontrado na área de transferência.', 'info');
+    switchView('home');
+    $('urlInput').value = url;
+    syncUrlInputVisuals();
+    analyzeUrl(url);
+  } catch {
+    switchView('home');
+    $('urlInput').focus();
+    showToast('Use Ctrl+V no campo para colar o link.', 'info');
+  }
+}
+
+// ============================================================
+// Drag & Drop Global de Links + Atalhos de Teclado
+// ============================================================
+
+function bindGlobalDragDrop() {
+  let dragDepth = 0;
+  const overlay = $('globalDropOverlay');
+
+  const isUrlDrag = (e) => {
+    if (!$('settingsModal').classList.contains('hidden')) return false;
+    if (!$('playerModal').classList.contains('hidden')) return false;
+    const types = Array.from(e.dataTransfer?.types || []);
+    return types.includes('text/uri-list') || types.includes('text/plain');
+  };
+
+  window.addEventListener('dragenter', (e) => {
+    if (!isUrlDrag(e)) return;
+    e.preventDefault();
+    dragDepth++;
+    overlay.classList.remove('hidden');
+  });
+
+  window.addEventListener('dragover', (e) => {
+    if (!isUrlDrag(e)) return;
+    e.preventDefault();
+  });
+
+  window.addEventListener('dragleave', (e) => {
+    if (!isUrlDrag(e)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) overlay.classList.add('hidden');
+  });
+
+  window.addEventListener('drop', (e) => {
+    if (overlay.classList.contains('hidden')) return;
+    e.preventDefault();
+    dragDepth = 0;
+    overlay.classList.add('hidden');
+    const droppedText = e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text/plain') || '';
+    const url = extractFirstUrl(droppedText);
+    if (url) {
+      switchView('home');
+      $('urlInput').value = url;
+      syncUrlInputVisuals();
+      analyzeUrl(url);
+    }
+  });
+}
+
 // ============================================================
 // Event Listeners
 // ============================================================
 
 function bindEvents() {
+  // Sidebar navigation
+  $('brandHomeBtn').addEventListener('click', () => switchView('home'));
+  document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  });
+  $('goToBatchShortcutBtn').addEventListener('click', () => switchView('batch'));
+  $('homeOpenQueueBtn').addEventListener('click', () => switchView('queue'));
+  $('homeOpenHistoryBtn').addEventListener('click', () => switchView('history'));
+  $('queueEmptyGoHomeBtn').addEventListener('click', () => {
+    switchView('home');
+    $('urlInput').focus();
+  });
+  $('liveActivityPill').addEventListener('click', () => switchView('queue'));
+
   // URL input & analyze
   $('urlInput').addEventListener('input', syncUrlInputVisuals);
   $('urlInput').addEventListener('paste', () => {
@@ -1344,34 +1643,23 @@ function bindEvents() {
     $('urlInput').focus();
   });
 
-  $('pasteBtn').addEventListener('click', async () => {
-    try {
-      const clip = (await navigator.clipboard.readText()).trim();
-      if (!clip) return showToast('Área de transferência vazia.', 'info');
-      $('urlInput').value = clip;
-      syncUrlInputVisuals();
-      analyzeUrl(clip);
-    } catch {
-      $('urlInput').focus();
-      showToast('Use Ctrl+V no campo para colar o link.', 'info');
-    }
-  });
+  $('pasteBtn').addEventListener('click', pasteClipboardAndAnalyze);
+  $('quickPasteTopBtn').addEventListener('click', pasteClipboardAndAnalyze);
 
   $('analyzeForm').addEventListener('submit', (e) => {
     e.preventDefault();
     analyzeUrl();
   });
 
-  // Lote (múltiplos links)
-  $('toggleBatchBtn').addEventListener('click', () => {
-    $('batchPanel').classList.toggle('hidden');
-    if (!$('batchPanel').classList.contains('hidden')) {
-      $('batchTextarea').focus();
-    }
-  });
-  $('closeBatchBtn').addEventListener('click', () => $('batchPanel').classList.add('hidden'));
+  // Lote (View 4)
+  $('batchTextarea').addEventListener('input', updateBatchCount);
   $('batchModeSelect').addEventListener('change', (e) => {
-    $('batchResSelect').classList.toggle('hidden', e.target.value === 'audio');
+    $('batchResWrap').classList.toggle('hidden', e.target.value === 'audio');
+  });
+  $('clearBatchBtn').addEventListener('click', () => {
+    $('batchTextarea').value = '';
+    updateBatchCount();
+    $('batchTextarea').focus();
   });
   $('startBatchBtn').addEventListener('click', startBatchDownload);
 
@@ -1390,7 +1678,6 @@ function bindEvents() {
   document.querySelectorAll('#gifFormatGrid .pill-choice').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.selectedGifFormat = btn.dataset.gifFormat;
-      // Para Figurinha com Áudio, WhatsApp limita vídeos com som a ~5 segundos
       if (state.selectedGifFormat === 'sticker_audio') {
         const startSec = parseTimecodeSec($('gifStartInput').value);
         const endSec = parseTimecodeSec($('gifEndInput').value);
@@ -1450,17 +1737,28 @@ function bindEvents() {
     syncUrlInputVisuals();
   });
 
-  // Workspace tabs & actions
-  $('tabQueueBtn').addEventListener('click', () => switchWorkspaceTab('queue'));
-  $('tabHistoryBtn').addEventListener('click', () => switchWorkspaceTab('history'));
+  // History filters & actions
   $('historySearchInput').addEventListener('input', (e) => {
     state.historyFilter = e.target.value;
     renderHistory();
   });
 
-  $('clearQueueBtn').addEventListener('click', async () => {
-    await apiFetch('/api/downloads/clear', { method: 'POST' });
+  document.querySelectorAll('#historyFilterChips .filter-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.historyTypeFilter = btn.dataset.hfilter || 'all';
+      document.querySelectorAll('#historyFilterChips .filter-chip').forEach((c) => {
+        c.classList.toggle('active', c === btn);
+      });
+      renderHistory();
+    });
   });
+
+  const clearQueueAction = async () => {
+    await apiFetch('/api/downloads/clear', { method: 'POST' });
+  };
+  $('clearQueueBtn').addEventListener('click', clearQueueAction);
+  $('homeClearQueueBtn').addEventListener('click', clearQueueAction);
+
   $('clearHistoryBtn').addEventListener('click', async () => {
     await apiFetch('/api/history', { method: 'DELETE' });
     showToast('Histórico limpo.', 'info');
@@ -1468,23 +1766,20 @@ function bindEvents() {
 
   $('queueList').addEventListener('click', handleListAction);
   $('historyList').addEventListener('click', handleListAction);
+  $('homeQueueList').addEventListener('click', handleListAction);
+  $('homeRecentGrid').addEventListener('click', handleListAction);
 
-  // Topbar & Folder
+  // Sidebar Utilities & Theme
   $('openDownloadsDirBtn').addEventListener('click', async () => {
     await apiFetch('/api/open-folder', { method: 'POST', body: JSON.stringify({}) });
   });
   $('heroFolderChip').addEventListener('click', () => pickFolder(true));
 
-  $('themeToggleBtn').addEventListener('click', async () => {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    applyTheme(next);
-    if (state.settings) {
-      state.settings.theme = next;
-      await apiFetch('/api/settings', { method: 'PUT', body: JSON.stringify({ theme: next }) });
-    }
-  });
+  $('themeDarkBtn').addEventListener('click', () => setThemePreference('dark'));
+  $('themeLightBtn').addEventListener('click', () => setThemePreference('light'));
 
   $('enginePillBtn').addEventListener('click', () => openSettingsModal('engine'));
+  $('sidebarCookiesBtn').addEventListener('click', () => openSettingsModal('cookies'));
   $('openSettingsBtn').addEventListener('click', () => openSettingsModal('general'));
 
   // Modal de Configurações
@@ -1494,10 +1789,38 @@ function bindEvents() {
   $('settingsModal').addEventListener('click', (e) => {
     if (e.target === $('settingsModal')) closeSettingsModal();
   });
+
+  // Atalhos globais de teclado (Linear / Raycast UX)
   document.addEventListener('keydown', (e) => {
+    const tag = (e.target?.tagName || '').toLowerCase();
+    const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
+    const modalOpen = !$('playerModal').classList.contains('hidden') || !$('settingsModal').classList.contains('hidden');
+
     if (e.key === 'Escape') {
       if (!$('playerModal').classList.contains('hidden')) closePlayerModal();
       if (!$('settingsModal').classList.contains('hidden')) closeSettingsModal();
+      return;
+    }
+
+    if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+      e.preventDefault();
+      openSettingsModal('general');
+      return;
+    }
+
+    if (modalOpen || isTyping) return;
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
+      e.preventDefault();
+      pasteClipboardAndAnalyze();
+      return;
+    }
+
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === '1') switchView('home');
+      else if (e.key === '2') switchView('queue');
+      else if (e.key === '3') switchView('history');
+      else if (e.key === '4') switchView('batch');
     }
   });
 
@@ -1568,6 +1891,8 @@ function bindEvents() {
   // Atualizador do motor
   $('checkUpdateBtn').addEventListener('click', checkEngineUpdateInteractive);
   $('runUpdateBtn').addEventListener('click', runEngineUpdateInteractive);
+
+  bindGlobalDragDrop();
 }
 
 bindEvents();

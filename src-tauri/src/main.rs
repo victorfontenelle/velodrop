@@ -103,11 +103,11 @@ fn main() {
                 .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, format!("{e}")))?;
 
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(parsed_url))
-                .title("VeloDrop — Downloader de Vídeos e Áudio")
-                .inner_size(1180.0, 850.0)
-                .min_inner_size(760.0, 620.0)
+                .title("VeloDrop — Media Studio")
+                .inner_size(1240.0, 840.0)
+                .min_inner_size(820.0, 620.0)
                 .center()
-                .background_color(Color(8, 9, 14, 255))
+                .background_color(Color(9, 9, 11, 255))
                 .build()?;
 
             Ok(())

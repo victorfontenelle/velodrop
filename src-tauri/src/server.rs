@@ -145,12 +145,21 @@ async fn serve_index() -> impl IntoResponse {
 }
 
 async fn serve_css() -> impl IntoResponse {
-    ([(header::CONTENT_TYPE, "text/css; charset=utf-8")], STYLES_CSS)
+    (
+        [
+            (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+            (header::CACHE_CONTROL, "no-cache"),
+        ],
+        STYLES_CSS,
+    )
 }
 
 async fn serve_js() -> impl IntoResponse {
     (
-        [(header::CONTENT_TYPE, "application/javascript; charset=utf-8")],
+        [
+            (header::CONTENT_TYPE, "application/javascript; charset=utf-8"),
+            (header::CACHE_CONTROL, "no-cache"),
+        ],
         APP_JS,
     )
 }
@@ -167,7 +176,7 @@ async fn api_health(State(state): State<AppState>) -> Json<Value> {
     Json(json!({
         "ok": true,
         "app": "VeloDrop (Rust + Tauri)",
-        "version": "1.0.1",
+        "version": "1.1.0",
         "engine": engine,
         "settings": settings,
         "cookiesInfo": cookies_info,

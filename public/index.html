@@ -3,536 +3,788 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeloDrop — Downloader de Vídeos e Áudio</title>
+  <title>VeloDrop — Media Studio Downloader</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=1.1" />
 </head>
 <body>
-  <!-- Fundo luminoso adaptativo por plataforma -->
-  <div class="ambient-bg" aria-hidden="true">
-    <div class="ambient-orb orb-1"></div>
-    <div class="ambient-orb orb-2"></div>
-    <div class="ambient-grid"></div>
+  <!-- Lavagem atmosférica sutil adaptativa por plataforma -->
+  <div class="ambient-stage" aria-hidden="true">
+    <div class="ambient-wash"></div>
+    <div class="ambient-hairline"></div>
   </div>
 
-  <div class="app-shell">
-    <!-- Cabeçalho superior -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 64 64" fill="none">
-            <defs>
-              <linearGradient id="logoG" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="var(--accent-1)"/>
-                <stop offset="100%" stop-color="var(--accent-2)"/>
-              </linearGradient>
-            </defs>
-            <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#logoG)"/>
-            <path d="M32 16v22m0 0l-9.5-9.5M32 38l9.5-9.5" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M19 46h26" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <div class="brand-text">
-          <span class="brand-name">VeloDrop</span>
-          <span class="brand-tag">Studio Downloader</span>
-        </div>
+  <!-- Overlay global de Drag & Drop de links -->
+  <div id="globalDropOverlay" class="drop-overlay hidden" aria-hidden="true">
+    <div class="drop-overlay-card">
+      <div class="drop-overlay-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
       </div>
+      <h3>Solte o link aqui</h3>
+      <p>O VeloDrop vai analisar automaticamente e preparar as opções de download.</p>
+    </div>
+  </div>
 
-      <div class="topbar-actions">
-        <button id="enginePillBtn" class="engine-pill" type="button" title="Ver status e atualizar motor yt-dlp / FFmpeg">
-          <span id="engineStatusDot" class="status-dot"></span>
-          <span id="engineStatusText">Verificando motor...</span>
-        </button>
-
-        <button id="openDownloadsDirBtn" class="icon-btn" type="button" title="Abrir pasta de downloads">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-          </svg>
-          <span class="btn-label-desktop">Pasta</span>
-        </button>
-
-        <button id="themeToggleBtn" class="icon-btn icon-only" type="button" title="Alternar tema claro/escuro">
-          <svg id="themeIconSun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="5"/>
-            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-          </svg>
-          <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-          </svg>
-        </button>
-
-        <button id="openSettingsBtn" class="icon-btn" type="button" title="Configurações, Cookies e Motor">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-          </svg>
-          <span class="btn-label-desktop">Ajustes</span>
-          <span id="settingsUpdateDot" class="badge-dot hidden"></span>
-        </button>
-      </div>
-    </header>
-
-    <main class="main-content">
-      <!-- Seção Hero + Barra de Link -->
-      <section class="hero-card">
-        <div class="hero-header">
-          <div class="platform-pills">
-            <span class="plat-pill plat-yt">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
-              YouTube
-            </span>
-            <span class="plat-pill plat-ig">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-              Instagram
-            </span>
-            <span class="plat-pill plat-tt">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
-              TikTok Sem Marca
-            </span>
-            <span class="plat-pill plat-more">+1000 sites</span>
+  <div class="app-frame">
+    <!-- ==================== SIDEBAR STUDIO ==================== -->
+    <aside class="sidebar" aria-label="Navegação principal">
+      <div class="sidebar-top">
+        <button id="brandHomeBtn" type="button" class="brand-lockup" title="Voltar ao Estúdio">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="logoBg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#22222D"/>
+                  <stop offset="100%" stop-color="#0E0E13"/>
+                </linearGradient>
+                <linearGradient id="logoAcc" x1="18" y1="12" x2="46" y2="52" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="var(--accent-bright)"/>
+                  <stop offset="100%" stop-color="var(--accent)"/>
+                </linearGradient>
+              </defs>
+              <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#logoBg)" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+              <path d="M32 16v21m0 0l-9-9m9 9l9-9" stroke="url(#logoAcc)" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M20 46.5h24" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+            </svg>
           </div>
-          <h1>Baixe vídeos em alta qualidade ou MP3 sem complicação</h1>
-          <p class="hero-subtitle">Cole o link para escolher a resolução exata, remover marca d'água do TikTok, cortar trechos ou extrair áudio MP3 com capa.</p>
-        </div>
-
-        <form id="analyzeForm" class="url-command-bar" autocomplete="off">
-          <div class="url-input-wrap">
-            <span id="detectedPlatformBadge" class="detected-badge hidden"></span>
-            <input
-              id="urlInput"
-              type="url"
-              placeholder="Cole o link do YouTube, Instagram, TikTok..."
-              spellcheck="false"
-              required
-            />
-            <button id="clearUrlBtn" type="button" class="input-clear-btn hidden" title="Limpar link">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
+          <div class="brand-meta">
+            <span class="brand-name">VeloDrop</span>
+            <span class="brand-sub mono">STUDIO v1.1</span>
           </div>
+        </button>
 
-          <div class="url-actions">
-            <button id="pasteBtn" type="button" class="btn btn-ghost" title="Colar link da área de transferência e analisar">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
-              Colar
-            </button>
-            <button id="analyzeBtn" type="submit" class="btn btn-primary">
-              <span class="btn-spinner hidden" id="analyzeSpinner"></span>
-              <span id="analyzeBtnLabel">Analisar</span>
-              <svg id="analyzeArrowIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-            </button>
-          </div>
-        </form>
+        <nav class="sidebar-nav">
+          <div class="nav-section-label">Estúdio</div>
 
-        <div class="hero-footer-bar">
-          <button id="toggleBatchBtn" type="button" class="text-link-btn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-            Baixar vários links em lote
+          <button id="navHomeBtn" class="nav-item active" type="button" data-view="home">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+            </span>
+            <span class="nav-label">Baixar</span>
+            <kbd class="nav-kbd">1</kbd>
           </button>
 
-          <div class="folder-chip" id="heroFolderChip" title="Clique para alterar a pasta de destino">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-            <span id="heroFolderPath">Carregando pasta...</span>
-          </div>
-        </div>
-
-        <!-- Painel de lote (vários links) -->
-        <div id="batchPanel" class="batch-panel hidden">
-          <div class="batch-header">
-            <span>Cole um link por linha (YouTube, Instagram, TikTok...)</span>
-            <button id="closeBatchBtn" type="button" class="text-link-btn">Fechar</button>
-          </div>
-          <textarea id="batchTextarea" rows="4" placeholder="https://www.youtube.com/watch?v=...&#10;https://www.tiktok.com/@usuario/video/...&#10;https://www.instagram.com/reel/..."></textarea>
-          <div class="batch-controls">
-            <div class="batch-options">
-              <select id="batchModeSelect" class="select-input">
-                <option value="video">Vídeo MP4</option>
-                <option value="audio">Áudio MP3 (320 kbps)</option>
-              </select>
-              <select id="batchResSelect" class="select-input">
-                <option value="best">Melhor resolução</option>
-                <option value="2160">4K (2160p)</option>
-                <option value="1080" selected>Full HD (1080p)</option>
-                <option value="720">HD (720p)</option>
-                <option value="480">480p</option>
-              </select>
-            </div>
-            <button id="startBatchBtn" type="button" class="btn btn-primary">
-              Enfileirar todos
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Estado de Carregamento da Análise -->
-      <section id="analyzeSkeleton" class="studio-card skeleton-card hidden" aria-live="polite">
-        <div class="skeleton-thumb shimmer"></div>
-        <div class="skeleton-body">
-          <div class="skeleton-line w-40 shimmer"></div>
-          <div class="skeleton-line w-85 h-lg shimmer"></div>
-          <div class="skeleton-line w-60 shimmer"></div>
-          <div class="skeleton-grid">
-            <div class="skeleton-box shimmer"></div>
-            <div class="skeleton-box shimmer"></div>
-            <div class="skeleton-box shimmer"></div>
-            <div class="skeleton-box shimmer"></div>
-          </div>
-          <div class="skeleton-line w-100 h-cta shimmer"></div>
-        </div>
-      </section>
-
-      <!-- Erro amigável da análise -->
-      <section id="analyzeErrorCard" class="error-banner hidden" role="alert">
-        <div class="error-banner-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        </div>
-        <div class="error-banner-body">
-          <h3 id="analyzeErrorTitle">Não foi possível analisar o link</h3>
-          <p id="analyzeErrorMessage"></p>
-          <div class="error-banner-actions">
-            <button id="errorOpenCookiesBtn" type="button" class="btn btn-sm btn-secondary hidden">Configurar Cookies</button>
-            <button id="errorUpdateEngineBtn" type="button" class="btn btn-sm btn-secondary hidden">Atualizar Motor (yt-dlp)</button>
-            <button id="errorRetryAnalyzeBtn" type="button" class="btn btn-sm btn-ghost">Tentar novamente</button>
-          </div>
-        </div>
-        <button id="closeErrorBannerBtn" type="button" class="icon-close-btn" title="Fechar aviso">×</button>
-      </section>
-
-      <!-- Estúdio de Preview & Configuração do Download -->
-      <section id="mediaStudio" class="studio-card hidden">
-        <div class="studio-left">
-          <div class="thumb-container">
-            <img id="previewThumb" src="" alt="Capa do vídeo" />
-            <div id="previewThumbFallback" class="thumb-fallback hidden">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-            </div>
-            <span id="previewPlatformTag" class="thumb-badge top-left">YouTube</span>
-            <span id="previewDurationTag" class="thumb-badge bottom-right mono">00:00</span>
-            <span id="previewWatermarkTag" class="thumb-badge top-right badge-emerald hidden">
-              ✓ Sem marca d'água
+          <button id="navQueueBtn" class="nav-item" type="button" data-view="queue">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
             </span>
+            <span class="nav-label">Fila ao Vivo</span>
+            <span id="queueCountBadge" class="nav-badge mono">0</span>
+          </button>
+
+          <button id="navHistoryBtn" class="nav-item" type="button" data-view="history">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <polyline points="12 7 12 12 15.5 14"/>
+              </svg>
+            </span>
+            <span class="nav-label">Histórico</span>
+            <span id="historyCountBadge" class="nav-badge mono">0</span>
+          </button>
+
+          <button id="navBatchBtn" class="nav-item" type="button" data-view="batch">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"/>
+                <line x1="8" y1="12" x2="21" y2="12"/>
+                <line x1="8" y1="18" x2="21" y2="18"/>
+                <line x1="3" y1="6" x2="3.01" y2="6"/>
+                <line x1="3" y1="12" x2="3.01" y2="12"/>
+                <line x1="3" y1="18" x2="3.01" y2="18"/>
+              </svg>
+            </span>
+            <span class="nav-label">Lote de Links</span>
+            <kbd class="nav-kbd">4</kbd>
+          </button>
+
+          <div class="nav-divider"></div>
+          <div class="nav-section-label">Sistema</div>
+
+          <button id="openDownloadsDirBtn" class="nav-item" type="button" title="Abrir pasta de downloads no Explorer">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+            </span>
+            <span class="nav-label">Abrir Pasta</span>
+          </button>
+
+          <button id="sidebarCookiesBtn" class="nav-item" type="button" title="Gerenciar cookies do Instagram e YouTube">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+            </span>
+            <span class="nav-label">Cookies</span>
+            <span id="sidebarCookiesDot" class="mini-led hidden" title="cookies.txt ativo"></span>
+          </button>
+
+          <button id="openSettingsBtn" class="nav-item" type="button" title="Configurações gerais e motor (Ctrl+,)">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </span>
+            <span class="nav-label">Ajustes</span>
+            <span id="settingsUpdateDot" class="badge-dot hidden" title="Atualização disponível"></span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="enginePillBtn" class="engine-deck" type="button" title="Ver diagnóstico e atualizar yt-dlp / FFmpeg">
+          <div class="engine-deck-top">
+            <span id="engineStatusDot" class="status-dot"></span>
+            <span class="engine-deck-title">Motor local</span>
+            <svg class="engine-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
           </div>
+          <span id="engineStatusText" class="engine-deck-sub mono">Verificando...</span>
+        </button>
 
-          <div class="media-meta">
-            <h2 id="previewTitle">Título do vídeo</h2>
-            <div class="media-meta-row">
-              <span id="previewUploader" class="meta-author">Canal</span>
-              <span id="previewViews" class="meta-dot-item hidden"></span>
-              <span id="previewOrientation" class="meta-chip hidden">Vertical 9:16</span>
-            </div>
-
-            <div id="previewWarningBox" class="inline-notice hidden"></div>
-
-            <!-- Banner de Playlist / Carrossel -->
-            <div id="playlistBanner" class="playlist-banner hidden">
-              <div class="playlist-banner-info">
-                <strong id="playlistBannerTitle">Playlist detectada</strong>
-                <span id="playlistBannerSub"></span>
-              </div>
-              <button id="playlistSwitchBtn" type="button" class="btn btn-sm btn-secondary hidden">
-                Analisar playlist inteira
-              </button>
-            </div>
+        <div class="sidebar-bottom-row">
+          <div class="theme-segmented" role="group" aria-label="Tema da interface">
+            <button id="themeDarkBtn" type="button" class="theme-seg active" title="Modo Escuro (Obsidian)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <span>Escuro</span>
+            </button>
+            <button id="themeLightBtn" type="button" class="theme-seg" title="Modo Claro (Porcelain)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+              <span>Claro</span>
+            </button>
           </div>
         </div>
+      </div>
+    </aside>
 
-        <div class="studio-right">
-          <!-- Modo: Vídeo vs Áudio MP3 vs GIF WhatsApp -->
-          <div class="segmented-control" role="tablist">
-            <button id="modeVideoBtn" class="seg-btn active" type="button" data-mode="video" role="tab" aria-selected="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-              Vídeo (MP4)
-            </button>
-            <button id="modeAudioBtn" class="seg-btn" type="button" data-mode="audio" role="tab" aria-selected="false">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-              Áudio (MP3)
-            </button>
-            <button id="modeGifBtn" class="seg-btn" type="button" data-mode="gif" role="tab" aria-selected="false">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 12h3v3H6v-6h3"/><path d="M12 9v6"/><path d="M15 15V9h3"/><path d="M15 12h2.5"/></svg>
-              GIF & Figurinha
-            </button>
-          </div>
+    <!-- ==================== PALCO PRINCIPAL ==================== -->
+    <div class="stage-column">
+      <header class="stage-topbar">
+        <div class="stage-topbar-left">
+          <h1 id="stageTitle" class="stage-title">Estúdio de Download</h1>
+          <span id="liveActivityPill" class="live-activity-pill hidden" role="button" tabindex="0" title="Abrir Fila ao Vivo">
+            <span class="live-pulse"></span>
+            <span id="liveActivityText" class="mono"></span>
+          </span>
+        </div>
 
-          <!-- Painel de Vídeo -->
-          <div id="videoOptionsPanel" class="mode-panel">
-            <div class="section-mini-label">
-              <span>Escolha a resolução</span>
-              <span id="resolutionHint" class="mini-hint">Qualidade real detectada</span>
-            </div>
-            <div id="resolutionGrid" class="option-grid"></div>
+        <div class="stage-topbar-right">
+          <button id="heroFolderChip" type="button" class="path-pill" title="Alterar pasta de downloads">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span id="heroFolderPath" class="mono">Carregando...</span>
+          </button>
 
-            <div class="toggles-grid">
-              <label class="toggle-chip" id="toggleWatermarkWrap">
-                <input type="checkbox" id="optRemoveWatermark" checked />
-                <span class="toggle-ui"></span>
-                <span class="toggle-text">
-                  <strong>Remover marca d'água</strong>
-                  <small>Fluxo limpo (TikTok)</small>
-                </span>
-              </label>
+          <button id="quickPasteTopBtn" type="button" class="topbar-kbd-btn" title="Colar link da área de transferência e analisar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+              <rect x="8" y="2" width="8" height="4" rx="1"/>
+            </svg>
+            <span>Colar link</span>
+            <kbd>Ctrl+V</kbd>
+          </button>
+        </div>
+      </header>
 
-              <label class="toggle-chip">
-                <input type="checkbox" id="optCompatMp4" checked />
-                <span class="toggle-ui"></span>
-                <span class="toggle-text">
-                  <strong>Compatibilidade MP4</strong>
-                  <small>H.264/AAC (WhatsApp e celular)</small>
-                </span>
-              </label>
+      <main class="stage-scroll">
+        <div class="stage-inner">
 
-              <label class="toggle-chip" id="toggleSubsWrap">
-                <input type="checkbox" id="optEmbedSubs" />
-                <span class="toggle-ui"></span>
-                <span class="toggle-text">
-                  <strong>Incluir legendas</strong>
-                  <small id="subsHintText">PT / EN quando houver</small>
-                </span>
-              </label>
-
-              <label class="toggle-chip">
-                <input type="checkbox" id="optEmbedMetaVideo" checked />
-                <span class="toggle-ui"></span>
-                <span class="toggle-text">
-                  <strong>Metadados</strong>
-                  <small>Título, autor e informações</small>
-                </span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Painel de Áudio MP3 -->
-          <div id="audioOptionsPanel" class="mode-panel hidden">
-            <div class="section-mini-label">
-              <span>Formato do áudio</span>
-              <span id="audioSizeHint" class="mini-hint"></span>
-            </div>
-            <div id="audioFormatGrid" class="pill-grid">
-              <button type="button" class="pill-choice active" data-audio-format="mp3">
-                <strong>MP3</strong>
-                <small>Universal</small>
-              </button>
-              <button type="button" class="pill-choice" data-audio-format="m4a">
-                <strong>M4A</strong>
-                <small>Apple / AAC</small>
-              </button>
-              <button type="button" class="pill-choice" data-audio-format="flac">
-                <strong>FLAC</strong>
-                <small>Sem perda</small>
-              </button>
-              <button type="button" class="pill-choice" data-audio-format="wav">
-                <strong>WAV</strong>
-                <small>Estúdio</small>
-              </button>
-            </div>
-
-            <div id="bitrateSection">
-              <div class="section-mini-label">
-                <span>Qualidade (Bitrate)</span>
-              </div>
-              <div id="audioBitrateGrid" class="pill-grid">
-                <button type="button" class="pill-choice active" data-audio-quality="320">
-                  <strong>320 kbps</strong>
-                  <small>Máxima</small>
-                </button>
-                <button type="button" class="pill-choice" data-audio-quality="256">
-                  <strong>256 kbps</strong>
-                  <small>Alta</small>
-                </button>
-                <button type="button" class="pill-choice" data-audio-quality="192">
-                  <strong>192 kbps</strong>
-                  <small>Equilibrada</small>
-                </button>
-                <button type="button" class="pill-choice" data-audio-quality="128">
-                  <strong>128 kbps</strong>
-                  <small>Compacta</small>
-                </button>
-              </div>
-            </div>
-
-            <div class="toggles-grid two-col">
-              <label class="toggle-chip">
-                <input type="checkbox" id="optEmbedThumbAudio" checked />
-                <span class="toggle-ui"></span>
-                <span class="toggle-text">
-                  <strong>Capa do álbum</strong>
-                  <small>Embutir thumbnail no MP3</small>
-                </span>
-              </label>
-
-              <label class="toggle-chip">
-                <input type="checkbox" id="optEmbedMetaAudio" checked />
-                <span class="toggle-ui"></span>
-                <span class="toggle-text">
-                  <strong>Tags ID3</strong>
-                  <small>Título e artista automáticos</small>
-                </span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Painel de GIF / Figurinha Animada para WhatsApp -->
-          <div id="gifOptionsPanel" class="mode-panel hidden">
-            <div class="section-mini-label">
-              <span>Trecho do GIF</span>
-              <span id="gifDurationHint" class="mini-hint">Ideal: 3 a 8 segundos</span>
-            </div>
-            <div class="gif-trim-box">
-              <div class="trim-fields gif-trim-row">
-                <div class="field-group">
-                  <label for="gifStartInput">Início</label>
-                  <input id="gifStartInput" type="text" placeholder="00:00" class="mono" />
+          <!-- ==================== VIEW 1: BAIXAR (ESTÚDIO) ==================== -->
+          <section id="viewHome" class="view-pane">
+            <!-- Spotlight Command Surface -->
+            <div class="command-surface">
+              <form id="analyzeForm" class="command-bar" autocomplete="off">
+                <div class="command-input-wrap">
+                  <span class="command-leading-icon" id="commandLeadingIcon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                    </svg>
+                  </span>
+                  <span id="detectedPlatformBadge" class="detected-badge hidden"></span>
+                  <input
+                    id="urlInput"
+                    type="url"
+                    placeholder="Cole um link do YouTube, Instagram, TikTok ou arraste para cá..."
+                    spellcheck="false"
+                    required
+                  />
+                  <button id="clearUrlBtn" type="button" class="input-clear-btn hidden" title="Limpar link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
                 </div>
-                <span class="trim-sep">até</span>
-                <div class="field-group">
-                  <label for="gifEndInput">Fim</label>
-                  <input id="gifEndInput" type="text" placeholder="00:06" class="mono" />
+
+                <div class="command-actions">
+                  <button id="pasteBtn" type="button" class="btn btn-ghost" title="Colar da área de transferência e analisar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+                    <span>Colar</span>
+                  </button>
+                  <button id="analyzeBtn" type="submit" class="btn btn-primary">
+                    <span class="btn-spinner hidden" id="analyzeSpinner"></span>
+                    <span id="analyzeBtnLabel">Analisar</span>
+                    <svg id="analyzeArrowIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                  </button>
+                </div>
+              </form>
+
+              <div class="command-meta-bar">
+                <div class="platform-strip">
+                  <span class="plat-tag plat-yt">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+                    YouTube 4K
+                  </span>
+                  <span class="plat-tag plat-ig">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                    Instagram
+                  </span>
+                  <span class="plat-tag plat-tt">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
+                    TikTok Sem Marca
+                  </span>
+                  <span class="plat-tag plat-wa">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 12h3v3H6v-6h3"/><path d="M12 9v6"/><path d="M15 15V9h3"/><path d="M15 12h2.5"/></svg>
+                    MP3 & GIF
+                  </span>
+                </div>
+
+                <button id="goToBatchShortcutBtn" type="button" class="inline-ghost-link">
+                  <span>Vários links em lote</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Estado de Carregamento da Análise -->
+            <section id="analyzeSkeleton" class="studio-card skeleton-card hidden" aria-live="polite">
+              <div class="skeleton-thumb shimmer"></div>
+              <div class="skeleton-body">
+                <div class="skeleton-line w-40 shimmer"></div>
+                <div class="skeleton-line w-85 h-lg shimmer"></div>
+                <div class="skeleton-line w-60 shimmer"></div>
+                <div class="skeleton-grid">
+                  <div class="skeleton-box shimmer"></div>
+                  <div class="skeleton-box shimmer"></div>
+                  <div class="skeleton-box shimmer"></div>
+                  <div class="skeleton-box shimmer"></div>
+                </div>
+                <div class="skeleton-line w-100 h-cta shimmer"></div>
+              </div>
+            </section>
+
+            <!-- Erro amigável da análise -->
+            <section id="analyzeErrorCard" class="error-banner hidden" role="alert">
+              <div class="error-banner-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              </div>
+              <div class="error-banner-body">
+                <h3 id="analyzeErrorTitle">Não foi possível analisar o link</h3>
+                <p id="analyzeErrorMessage"></p>
+                <div class="error-banner-actions">
+                  <button id="errorOpenCookiesBtn" type="button" class="btn btn-sm btn-secondary hidden">Configurar Cookies</button>
+                  <button id="errorUpdateEngineBtn" type="button" class="btn btn-sm btn-secondary hidden">Atualizar Motor (yt-dlp)</button>
+                  <button id="errorRetryAnalyzeBtn" type="button" class="btn btn-sm btn-ghost">Tentar novamente</button>
                 </div>
               </div>
-              <div class="gif-quick-dur">
-                <span class="mini-hint">Duração rápida:</span>
-                <button type="button" class="quick-chip" data-gif-dur="3">+3s</button>
-                <button type="button" class="quick-chip" data-gif-dur="5">+5s</button>
-                <button type="button" class="quick-chip active" data-gif-dur="6">+6s</button>
-                <button type="button" class="quick-chip" data-gif-dur="10">+10s</button>
-                <button type="button" class="quick-chip" data-gif-dur="full">Vídeo todo</button>
-              </div>
-            </div>
-
-            <div class="section-mini-label">
-              <span>Formato de saída</span>
-            </div>
-            <div id="gifFormatGrid" class="pill-grid three-col">
-              <button type="button" class="pill-choice active" data-gif-format="gif">
-                <strong>GIF (.gif)</strong>
-                <small>Envio direto em loop</small>
+              <button id="closeErrorBannerBtn" type="button" class="icon-close-btn" title="Fechar aviso">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               </button>
-              <button type="button" class="pill-choice" data-gif-format="webp">
-                <strong>Figurinha (.webp)</strong>
-                <small>512px sem som</small>
-              </button>
-              <button type="button" class="pill-choice" data-gif-format="sticker_audio">
-                <strong>Figurinha c/ Áudio</strong>
-                <small>MP4 5s • 512px c/ som</small>
-              </button>
-            </div>
+            </section>
 
-            <div id="gifQualitySection">
-              <div class="section-mini-label">
-                <span>Qualidade e fluidez</span>
+            <!-- ==================== ESTÚDIO DE PREVIEW & CONTROLES ==================== -->
+            <section id="mediaStudio" class="studio-card hidden">
+              <div class="studio-left">
+                <div class="thumb-stage">
+                  <div class="thumb-ambient-glow" id="previewThumbGlow" aria-hidden="true"></div>
+                  <div class="thumb-container">
+                    <img id="previewThumb" src="" alt="Capa do vídeo" />
+                    <div id="previewThumbFallback" class="thumb-fallback hidden">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                    </div>
+                    <span id="previewPlatformTag" class="thumb-badge top-left">YouTube</span>
+                    <span id="previewDurationTag" class="thumb-badge bottom-right mono">00:00</span>
+                    <span id="previewWatermarkTag" class="thumb-badge top-right badge-emerald hidden">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      Sem marca
+                    </span>
+                  </div>
+                </div>
+
+                <div class="media-meta">
+                  <h2 id="previewTitle">Título do vídeo</h2>
+                  <div class="media-meta-row">
+                    <span id="previewUploader" class="meta-author">Canal</span>
+                    <span id="previewViews" class="meta-dot-item hidden"></span>
+                    <span id="previewOrientation" class="meta-chip hidden">Vertical 9:16</span>
+                  </div>
+
+                  <div id="previewWarningBox" class="inline-notice hidden"></div>
+
+                  <div id="playlistBanner" class="playlist-banner hidden">
+                    <div class="playlist-banner-info">
+                      <strong id="playlistBannerTitle">Playlist detectada</strong>
+                      <span id="playlistBannerSub"></span>
+                    </div>
+                    <button id="playlistSwitchBtn" type="button" class="btn btn-sm btn-secondary hidden">
+                      Analisar playlist inteira
+                    </button>
+                  </div>
+                </div>
               </div>
-              <div id="gifPresetGrid" class="pill-grid three-col">
-                <button type="button" class="pill-choice" data-gif-preset="light">
-                  <strong>Leve</strong>
-                  <small>360px • 12 fps</small>
+
+              <div class="studio-right">
+                <!-- Modo: Vídeo vs Áudio MP3 vs GIF WhatsApp -->
+                <div class="segmented-control" role="tablist">
+                  <button id="modeVideoBtn" class="seg-btn active" type="button" data-mode="video" role="tab" aria-selected="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                    <span>Vídeo MP4</span>
+                  </button>
+                  <button id="modeAudioBtn" class="seg-btn" type="button" data-mode="audio" role="tab" aria-selected="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                    <span>Áudio MP3</span>
+                  </button>
+                  <button id="modeGifBtn" class="seg-btn" type="button" data-mode="gif" role="tab" aria-selected="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 12h3v3H6v-6h3"/><path d="M12 9v6"/><path d="M15 15V9h3"/><path d="M15 12h2.5"/></svg>
+                    <span>GIF / Sticker</span>
+                  </button>
+                </div>
+
+                <!-- Painel de Vídeo -->
+                <div id="videoOptionsPanel" class="mode-panel">
+                  <div class="section-mini-label">
+                    <span>Resolução de saída</span>
+                    <span id="resolutionHint" class="mini-hint">Qualidade real detectada</span>
+                  </div>
+                  <div id="resolutionGrid" class="option-grid"></div>
+
+                  <div class="toggles-grid">
+                    <label class="toggle-chip" id="toggleWatermarkWrap">
+                      <input type="checkbox" id="optRemoveWatermark" checked />
+                      <span class="toggle-ui"></span>
+                      <span class="toggle-text">
+                        <strong>Remover marca d'água</strong>
+                        <small>Fluxo limpo (TikTok)</small>
+                      </span>
+                    </label>
+
+                    <label class="toggle-chip">
+                      <input type="checkbox" id="optCompatMp4" checked />
+                      <span class="toggle-ui"></span>
+                      <span class="toggle-text">
+                        <strong>Compatibilidade MP4</strong>
+                        <small>H.264/AAC (WhatsApp e celular)</small>
+                      </span>
+                    </label>
+
+                    <label class="toggle-chip" id="toggleSubsWrap">
+                      <input type="checkbox" id="optEmbedSubs" />
+                      <span class="toggle-ui"></span>
+                      <span class="toggle-text">
+                        <strong>Incluir legendas</strong>
+                        <small id="subsHintText">PT / EN quando houver</small>
+                      </span>
+                    </label>
+
+                    <label class="toggle-chip">
+                      <input type="checkbox" id="optEmbedMetaVideo" checked />
+                      <span class="toggle-ui"></span>
+                      <span class="toggle-text">
+                        <strong>Metadados</strong>
+                        <small>Título, autor e informações</small>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Painel de Áudio MP3 -->
+                <div id="audioOptionsPanel" class="mode-panel hidden">
+                  <div class="section-mini-label">
+                    <span>Formato do áudio</span>
+                    <span id="audioSizeHint" class="mini-hint"></span>
+                  </div>
+                  <div id="audioFormatGrid" class="pill-grid">
+                    <button type="button" class="pill-choice active" data-audio-format="mp3">
+                      <strong>MP3</strong>
+                      <small>Universal</small>
+                    </button>
+                    <button type="button" class="pill-choice" data-audio-format="m4a">
+                      <strong>M4A</strong>
+                      <small>Apple / AAC</small>
+                    </button>
+                    <button type="button" class="pill-choice" data-audio-format="flac">
+                      <strong>FLAC</strong>
+                      <small>Sem perda</small>
+                    </button>
+                    <button type="button" class="pill-choice" data-audio-format="wav">
+                      <strong>WAV</strong>
+                      <small>Estúdio</small>
+                    </button>
+                  </div>
+
+                  <div id="bitrateSection">
+                    <div class="section-mini-label">
+                      <span>Taxa de bits (Bitrate)</span>
+                    </div>
+                    <div id="audioBitrateGrid" class="pill-grid">
+                      <button type="button" class="pill-choice active" data-audio-quality="320">
+                        <strong class="mono">320k</strong>
+                        <small>Máxima</small>
+                      </button>
+                      <button type="button" class="pill-choice" data-audio-quality="256">
+                        <strong class="mono">256k</strong>
+                        <small>Alta</small>
+                      </button>
+                      <button type="button" class="pill-choice" data-audio-quality="192">
+                        <strong class="mono">192k</strong>
+                        <small>Equilibrada</small>
+                      </button>
+                      <button type="button" class="pill-choice" data-audio-quality="128">
+                        <strong class="mono">128k</strong>
+                        <small>Compacta</small>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="toggles-grid two-col">
+                    <label class="toggle-chip">
+                      <input type="checkbox" id="optEmbedThumbAudio" checked />
+                      <span class="toggle-ui"></span>
+                      <span class="toggle-text">
+                        <strong>Capa do álbum</strong>
+                        <small>Embutir thumbnail no MP3</small>
+                      </span>
+                    </label>
+
+                    <label class="toggle-chip">
+                      <input type="checkbox" id="optEmbedMetaAudio" checked />
+                      <span class="toggle-ui"></span>
+                      <span class="toggle-text">
+                        <strong>Tags ID3</strong>
+                        <small>Título e artista automáticos</small>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Painel de GIF / Figurinha Animada para WhatsApp -->
+                <div id="gifOptionsPanel" class="mode-panel hidden">
+                  <div class="section-mini-label">
+                    <span>Trecho do clipe</span>
+                    <span id="gifDurationHint" class="mini-hint">Ideal: 3 a 8 segundos</span>
+                  </div>
+                  <div class="gif-trim-box">
+                    <div class="trim-fields gif-trim-row">
+                      <div class="field-group">
+                        <label for="gifStartInput">Início</label>
+                        <input id="gifStartInput" type="text" placeholder="00:00" class="mono" />
+                      </div>
+                      <span class="trim-sep">até</span>
+                      <div class="field-group">
+                        <label for="gifEndInput">Fim</label>
+                        <input id="gifEndInput" type="text" placeholder="00:06" class="mono" />
+                      </div>
+                    </div>
+                    <div class="gif-quick-dur">
+                      <span class="mini-hint">Duração rápida:</span>
+                      <button type="button" class="quick-chip" data-gif-dur="3">+3s</button>
+                      <button type="button" class="quick-chip" data-gif-dur="5">+5s</button>
+                      <button type="button" class="quick-chip active" data-gif-dur="6">+6s</button>
+                      <button type="button" class="quick-chip" data-gif-dur="10">+10s</button>
+                      <button type="button" class="quick-chip" data-gif-dur="full">Vídeo todo</button>
+                    </div>
+                  </div>
+
+                  <div class="section-mini-label">
+                    <span>Formato de saída</span>
+                  </div>
+                  <div id="gifFormatGrid" class="pill-grid three-col">
+                    <button type="button" class="pill-choice active" data-gif-format="gif">
+                      <strong>GIF (.gif)</strong>
+                      <small>Envio direto em loop</small>
+                    </button>
+                    <button type="button" class="pill-choice" data-gif-format="webp">
+                      <strong>Figurinha</strong>
+                      <small>.WEBP 512px</small>
+                    </button>
+                    <button type="button" class="pill-choice" data-gif-format="sticker_audio">
+                      <strong>Figurinha + Som</strong>
+                      <small>MP4 5s • 512px</small>
+                    </button>
+                  </div>
+
+                  <div id="gifQualitySection">
+                    <div class="section-mini-label">
+                      <span>Qualidade e fluidez</span>
+                    </div>
+                    <div id="gifPresetGrid" class="pill-grid three-col">
+                      <button type="button" class="pill-choice" data-gif-preset="light">
+                        <strong>Leve</strong>
+                        <small class="mono">360px • 12fps</small>
+                      </button>
+                      <button type="button" class="pill-choice active" data-gif-preset="balanced">
+                        <strong>WhatsApp HD</strong>
+                        <small class="mono">480px • 15fps</small>
+                      </button>
+                      <button type="button" class="pill-choice" data-gif-preset="high">
+                        <strong>Máxima</strong>
+                        <small class="mono">640px • 20fps</small>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div id="gifTipLine" class="gif-tip-line">
+                    Paleta otimizada em 2 passagens (FFmpeg) — cores vivas e arquivo leve para enviar direto no WhatsApp Web/Desktop.
+                  </div>
+                </div>
+
+                <!-- Corte de Trecho (Trim) expansível -->
+                <details class="trim-accordion" id="trimAccordion">
+                  <summary>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+                    <span>Cortar trecho específico (opcional)</span>
+                    <svg class="trim-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                  </summary>
+                  <div class="trim-fields">
+                    <div class="field-group">
+                      <label for="trimStartInput">Início</label>
+                      <input id="trimStartInput" type="text" placeholder="00:00" class="mono" />
+                    </div>
+                    <span class="trim-sep">até</span>
+                    <div class="field-group">
+                      <label for="trimEndInput">Fim</label>
+                      <input id="trimEndInput" type="text" placeholder="01:30" class="mono" />
+                    </div>
+                    <button type="button" id="clearTrimBtn" class="btn btn-sm btn-ghost">Limpar</button>
+                  </div>
+                </details>
+
+                <!-- Botão Principal de Download -->
+                <div class="studio-cta-row">
+                  <button id="startDownloadBtn" type="button" class="btn btn-download-cta">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span id="startDownloadLabel">Baixar Vídeo</span>
+                  </button>
+                  <button id="dismissPreviewBtn" type="button" class="btn btn-secondary" title="Fechar prévia">
+                    Fechar
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Dock de Atividade na Home (Fila ao vivo + Recentes) -->
+            <section id="homeActivitySection" class="activity-dock">
+              <!-- Fila ativa em destaque na Home -->
+              <div id="homeQueueBlock" class="dock-block hidden">
+                <div class="dock-header">
+                  <div class="dock-title-row">
+                    <h2>Fila de Downloads</h2>
+                    <span id="homeQueuePill" class="count-pill mono">0</span>
+                  </div>
+                  <div class="dock-actions">
+                    <button id="homeClearQueueBtn" type="button" class="text-link-btn hidden">Limpar concluídos</button>
+                    <button id="homeOpenQueueBtn" type="button" class="inline-ghost-link">
+                      <span>Abrir Fila</span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div id="homeQueueList" class="download-list"></div>
+              </div>
+
+              <!-- Recentes do Histórico na Home -->
+              <div id="homeRecentBlock" class="dock-block hidden">
+                <div class="dock-header">
+                  <div class="dock-title-row">
+                    <h2>Baixados recentemente</h2>
+                  </div>
+                  <button id="homeOpenHistoryBtn" type="button" class="inline-ghost-link">
+                    <span>Ver todo histórico</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                  </button>
+                </div>
+                <div id="homeRecentGrid" class="recent-grid"></div>
+              </div>
+
+              <!-- Empty State Minimalista de Estúdio (quando não há fila nem histórico) -->
+              <div id="homeOnboardingBlock" class="onboarding-strip hidden">
+                <div class="onboard-tile">
+                  <div class="onboard-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="10 9 15 12 10 15"/></svg>
+                  </div>
+                  <h3>4K real & WhatsApp Ready</h3>
+                  <p>Detecta resoluções reais e converte automaticamente para H.264 + AAC compatível com celular e WhatsApp.</p>
+                </div>
+                <div class="onboard-tile">
+                  <div class="onboard-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                  </div>
+                  <h3>Áudio 320k, GIF & Figurinhas</h3>
+                  <p>Extraia MP3/FLAC com capa embutida ou gere GIFs e figurinhas animadas com som em segundos.</p>
+                </div>
+                <div class="onboard-tile">
+                  <div class="onboard-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                  </div>
+                  <h3>Fluxo instantâneo</h3>
+                  <p>Pressione <kbd>Ctrl+V</kbd> em qualquer lugar ou arraste links do navegador direto sobre esta janela.</p>
+                </div>
+              </div>
+            </section>
+          </section>
+
+          <!-- ==================== VIEW 2: FILA AO VIVO ==================== -->
+          <section id="viewQueue" class="view-pane hidden">
+            <div class="view-toolbar">
+              <div class="view-stats" id="queueStatsBar">
+                <div class="stat-chip">
+                  <span class="stat-label">Ativos</span>
+                  <strong id="statActiveCount" class="mono">0</strong>
+                </div>
+                <div class="stat-chip">
+                  <span class="stat-label">Concluídos</span>
+                  <strong id="statDoneCount" class="mono">0</strong>
+                </div>
+                <div class="stat-chip" id="statSpeedChip">
+                  <span class="stat-label">Velocidade</span>
+                  <strong id="statTotalSpeed" class="mono">0 MB/s</strong>
+                </div>
+              </div>
+
+              <div class="view-toolbar-actions">
+                <button id="clearQueueBtn" type="button" class="btn btn-sm btn-secondary hidden">
+                  Limpar concluídos
                 </button>
-                <button type="button" class="pill-choice active" data-gif-preset="balanced">
-                  <strong>WhatsApp HD</strong>
-                  <small>480px • 15 fps</small>
+              </div>
+            </div>
+
+            <div class="surface-panel">
+              <div id="queueList" class="download-list"></div>
+              <div id="queueEmptyState" class="empty-state">
+                <div class="empty-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                </div>
+                <h3>Nenhum download na fila</h3>
+                <p>Cole um link na aba Baixar ou pressione <kbd>Ctrl+V</kbd>. Você pode baixar até 4 arquivos simultaneamente.</p>
+                <button type="button" id="queueEmptyGoHomeBtn" class="btn btn-sm btn-primary">Ir para Baixar</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== VIEW 3: HISTÓRICO ==================== -->
+          <section id="viewHistory" class="view-pane hidden">
+            <div class="view-toolbar">
+              <div class="filter-bar">
+                <div id="historySearchWrap" class="search-field">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input id="historySearchInput" type="search" placeholder="Buscar por título, canal ou plataforma..." />
+                </div>
+
+                <div class="filter-chips" id="historyFilterChips" role="group" aria-label="Filtrar por tipo">
+                  <button type="button" class="filter-chip active" data-hfilter="all">Todos</button>
+                  <button type="button" class="filter-chip" data-hfilter="video">Vídeos</button>
+                  <button type="button" class="filter-chip" data-hfilter="audio">Áudio</button>
+                  <button type="button" class="filter-chip" data-hfilter="gif">GIF & Figurinha</button>
+                </div>
+              </div>
+
+              <div class="view-toolbar-actions">
+                <button id="clearHistoryBtn" type="button" class="btn btn-sm btn-danger-ghost hidden">
+                  Limpar histórico
                 </button>
-                <button type="button" class="pill-choice" data-gif-preset="high">
-                  <strong>Máxima</strong>
-                  <small>640px • 20 fps</small>
-                </button>
               </div>
             </div>
 
-            <div id="gifTipLine" class="gif-tip-line">
-              Paleta otimizada em 2 passagens (FFmpeg) — cores vivas e arquivo leve para enviar direto no WhatsApp Web/Desktop.
-            </div>
-          </div>
-
-          <!-- Corte de Trecho (Trim) expansível -->
-          <details class="trim-accordion" id="trimAccordion">
-            <summary>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
-              Cortar trecho específico (opcional)
-            </summary>
-            <div class="trim-fields">
-              <div class="field-group">
-                <label for="trimStartInput">Início</label>
-                <input id="trimStartInput" type="text" placeholder="00:00" class="mono" />
+            <div class="surface-panel">
+              <div id="historyList" class="download-list"></div>
+              <div id="historyEmptyState" class="empty-state">
+                <div class="empty-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+                </div>
+                <h3 id="historyEmptyTitle">Seu histórico aparecerá aqui</h3>
+                <p id="historyEmptySub">Todos os vídeos, áudios MP3 e GIFs baixados ficam organizados para reproduzir ou abrir na pasta em 1 clique.</p>
               </div>
-              <span class="trim-sep">até</span>
-              <div class="field-group">
-                <label for="trimEndInput">Fim</label>
-                <input id="trimEndInput" type="text" placeholder="01:30" class="mono" />
+            </div>
+          </section>
+
+          <!-- ==================== VIEW 4: LOTE DE LINKS ==================== -->
+          <section id="viewBatch" class="view-pane hidden">
+            <div class="surface-panel batch-workspace">
+              <div class="batch-head">
+                <div>
+                  <h2>Download em Lote</h2>
+                  <p>Cole vários links (um por linha) do YouTube, Instagram, TikTok ou qualquer site suportado.</p>
+                </div>
+                <span id="batchCountPill" class="count-pill mono">0 links</span>
               </div>
-              <button type="button" id="clearTrimBtn" class="btn btn-sm btn-ghost">Limpar</button>
+
+              <textarea
+                id="batchTextarea"
+                rows="8"
+                placeholder="https://www.youtube.com/watch?v=...&#10;https://www.tiktok.com/@usuario/video/...&#10;https://www.instagram.com/reel/..."
+              ></textarea>
+
+              <div class="batch-footer">
+                <div class="batch-options">
+                  <div class="batch-select-group">
+                    <label for="batchModeSelect">Formato</label>
+                    <select id="batchModeSelect" class="select-input">
+                      <option value="video">Vídeo MP4 (H.264)</option>
+                      <option value="audio">Áudio MP3 (320 kbps)</option>
+                    </select>
+                  </div>
+                  <div class="batch-select-group" id="batchResWrap">
+                    <label for="batchResSelect">Resolução máxima</label>
+                    <select id="batchResSelect" class="select-input">
+                      <option value="best">Melhor resolução</option>
+                      <option value="2160">4K (2160p)</option>
+                      <option value="1080" selected>Full HD (1080p)</option>
+                      <option value="720">HD (720p)</option>
+                      <option value="480">480p</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="batch-cta-group">
+                  <button id="clearBatchBtn" type="button" class="btn btn-ghost">Limpar lista</button>
+                  <button id="startBatchBtn" type="button" class="btn btn-primary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Enfileirar todos</span>
+                  </button>
+                </div>
+              </div>
             </div>
-          </details>
+          </section>
 
-          <!-- Botão Principal de Download -->
-          <div class="studio-cta-row">
-            <button id="startDownloadBtn" type="button" class="btn btn-download-cta">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span id="startDownloadLabel">Baixar Vídeo</span>
-            </button>
-            <button id="dismissPreviewBtn" type="button" class="btn btn-ghost" title="Fechar prévia">
-              Fechar
-            </button>
-          </div>
         </div>
-      </section>
-
-      <!-- Área Inferior: Fila em Tempo Real e Histórico -->
-      <section class="workspace-card">
-        <div class="workspace-header">
-          <div class="workspace-tabs" role="tablist">
-            <button id="tabQueueBtn" class="ws-tab active" type="button" data-tab="queue">
-              Fila de Downloads
-              <span id="queueCountBadge" class="count-pill">0</span>
-            </button>
-            <button id="tabHistoryBtn" class="ws-tab" type="button" data-tab="history">
-              Histórico
-              <span id="historyCountBadge" class="count-pill">0</span>
-            </button>
-          </div>
-
-          <div class="workspace-tools">
-            <div id="historySearchWrap" class="search-mini hidden">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input id="historySearchInput" type="search" placeholder="Filtrar histórico..." />
-            </div>
-            <button id="clearQueueBtn" type="button" class="text-link-btn hidden">Limpar concluídos</button>
-            <button id="clearHistoryBtn" type="button" class="text-link-btn hidden">Limpar histórico</button>
-          </div>
-        </div>
-
-        <!-- Lista de Fila -->
-        <div id="queuePane" class="list-pane">
-          <div id="queueList" class="download-list"></div>
-          <div id="queueEmptyState" class="empty-state">
-            <div class="empty-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            </div>
-            <h3>Nenhum download na fila</h3>
-            <p>Cole um link do YouTube, Instagram ou TikTok acima para começar. Você pode enfileirar vários vídeos ao mesmo tempo.</p>
-          </div>
-        </div>
-
-        <!-- Lista de Histórico -->
-        <div id="historyPane" class="list-pane hidden">
-          <div id="historyList" class="download-list"></div>
-          <div id="historyEmptyState" class="empty-state">
-            <div class="empty-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            </div>
-            <h3>Seu histórico aparecerá aqui</h3>
-            <p>Todos os vídeos e áudios MP3 baixados ficam registrados para você abrir a pasta ou baixar novamente em 1 clique.</p>
-          </div>
-        </div>
-      </section>
-    </main>
+      </main>
+    </div>
   </div>
 
-  <!-- Modal de Configurações, Cookies e Motor -->
+  <!-- ==================== MODAL DE CONFIGURAÇÕES ==================== -->
   <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h2 id="settingsModalTitle">Configurações do VeloDrop</h2>
-        <button id="closeSettingsBtn" type="button" class="icon-close-btn" title="Fechar">×</button>
+        <div>
+          <h2 id="settingsModalTitle">Configurações</h2>
+          <span class="modal-subtitle">Preferências locais, autenticação e motor de mídia</span>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="icon-close-btn" title="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
 
       <div class="modal-tabs">
@@ -547,11 +799,11 @@
           <div class="setting-row">
             <div class="setting-info">
               <strong>Pasta padrão de downloads</strong>
-              <small>Onde os vídeos e MP3 serão salvos automaticamente.</small>
+              <small>Onde os vídeos, MP3 e figurinhas são salvos automaticamente.</small>
             </div>
             <div class="folder-picker-row">
               <input id="setDownloadDir" type="text" readonly />
-              <button id="pickFolderBtn" type="button" class="btn btn-secondary">Escolher...</button>
+              <button id="pickFolderBtn" type="button" class="btn btn-secondary btn-sm">Escolher...</button>
             </div>
           </div>
 
@@ -579,39 +831,41 @@
             </div>
           </div>
 
-          <div class="setting-row inline-between">
-            <div class="setting-info">
-              <strong>Downloads simultâneos</strong>
-              <small>Quantos vídeos podem baixar ao mesmo tempo (1 a 4).</small>
+          <div class="setting-card-group">
+            <div class="setting-row inline-between">
+              <div class="setting-info">
+                <strong>Downloads simultâneos</strong>
+                <small>Quantos arquivos podem baixar ao mesmo tempo (1 a 4).</small>
+              </div>
+              <select id="setConcurrent" class="select-input">
+                <option value="1">1 por vez</option>
+                <option value="2">2 simultâneos</option>
+                <option value="3">3 simultâneos</option>
+                <option value="4">4 simultâneos</option>
+              </select>
             </div>
-            <select id="setConcurrent" class="select-input">
-              <option value="1">1 por vez</option>
-              <option value="2">2 simultâneos</option>
-              <option value="3">3 simultâneos</option>
-              <option value="4">4 simultâneos</option>
-            </select>
-          </div>
 
-          <div class="setting-row inline-between">
-            <div class="setting-info">
-              <strong>Compatibilidade máxima MP4 (H.264 + AAC)</strong>
-              <small>Prioriza codecs aceitos por WhatsApp, iPhone, Windows e editores.</small>
+            <div class="setting-row inline-between">
+              <div class="setting-info">
+                <strong>Compatibilidade máxima MP4 (H.264 + AAC)</strong>
+                <small>Prioriza codecs aceitos por WhatsApp, iPhone, Windows e editores.</small>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="setCompatMp4" />
+                <span class="slider"></span>
+              </label>
             </div>
-            <label class="switch">
-              <input type="checkbox" id="setCompatMp4" />
-              <span class="slider"></span>
-            </label>
-          </div>
 
-          <div class="setting-row inline-between">
-            <div class="setting-info">
-              <strong>Remover marca d'água do TikTok por padrão</strong>
-              <small>Seleciona automaticamente o fluxo limpo quando disponível.</small>
+            <div class="setting-row inline-between">
+              <div class="setting-info">
+                <strong>Remover marca d'água do TikTok por padrão</strong>
+                <small>Seleciona automaticamente o fluxo limpo quando disponível.</small>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="setRemoveWatermark" />
+                <span class="slider"></span>
+              </label>
             </div>
-            <label class="switch">
-              <input type="checkbox" id="setRemoveWatermark" />
-              <span class="slider"></span>
-            </label>
           </div>
         </div>
 
@@ -619,7 +873,7 @@
         <div id="settingsTabCookies" class="settings-pane hidden">
           <div class="info-callout">
             <strong>Por que configurar Cookies?</strong>
-            <p>O <b>Instagram</b> exige login para a maioria dos Reels/Posts e o <b>YouTube</b> ocasionalmente pede verificação anti-bot. Usar seus cookies locais resolve quase 100% desses bloqueios (tudo fica salvo apenas no seu PC).</p>
+            <p>O <b>Instagram</b> exige login para Reels/Stories privados e o <b>YouTube</b> ocasionalmente pede verificação anti-bot. Seus cookies ficam salvos apenas localmente no seu PC.</p>
           </div>
 
           <div class="setting-row">
@@ -632,7 +886,7 @@
               <option value="chrome">Ler direto do Google Chrome</option>
               <option value="brave">Ler direto do Brave</option>
             </select>
-            <small class="field-note">Nota: No Windows, Chrome/Edge abertos costumam bloquear leitura direta de cookies. Se isso acontecer, use <b>cookies.txt</b> ou <b>Firefox</b>.</small>
+            <small class="field-note">No Windows, Chrome/Edge abertos costumam bloquear leitura direta. Prefira <b>cookies.txt</b> ou <b>Firefox</b>.</small>
           </div>
 
           <div class="cookies-upload-box" id="cookiesDropzone">
@@ -660,7 +914,7 @@
             <strong>Como gerar seu cookies.txt em 30 segundos:</strong>
             <ol>
               <li>Instale no Chrome/Edge a extensão gratuita <code>Get cookies.txt LOCALLY</code>.</li>
-              <li>Abra o YouTube ou Instagram logado na sua conta e clique em <b>Export</b> na extensão.</li>
+              <li>Abra o YouTube ou Instagram logado na sua conta e clique em <b>Export</b>.</li>
               <li>Importe o arquivo <code>cookies.txt</code> aqui acima — pronto!</li>
             </ol>
           </div>
@@ -670,7 +924,7 @@
         <div id="settingsTabEngine" class="settings-pane hidden">
           <div class="engine-cards-grid">
             <div class="engine-info-card">
-              <span class="engine-card-label">Motor Extrator</span>
+              <span class="engine-card-label">Extrator (Nightly)</span>
               <strong>yt-dlp</strong>
               <span id="diagYtDlpVer" class="mono engine-card-ver">—</span>
             </div>
@@ -680,8 +934,8 @@
               <span id="diagFfmpegVer" class="mono engine-card-ver">—</span>
             </div>
             <div class="engine-info-card">
-              <span class="engine-card-label">Solver JS YouTube</span>
-              <strong id="diagJsName">QuickJS / Node</strong>
+              <span class="engine-card-label">Solver JS</span>
+              <strong id="diagJsName">QuickJS-NG</strong>
               <span id="diagNodeVer" class="mono engine-card-ver">—</span>
             </div>
           </div>
@@ -689,7 +943,7 @@
           <div class="engine-updater-box">
             <div class="engine-updater-head">
               <div>
-                <strong>Atualização do motor anti-erros</strong>
+                <strong>Atualização do motor anti-erros (Nightly)</strong>
                 <p id="engineUpdateStatusMsg">Se YouTube, Instagram ou TikTok mudarem algo, atualize o yt-dlp em 1 clique.</p>
               </div>
             </div>
@@ -702,21 +956,21 @@
             </div>
 
             <div class="engine-updater-actions">
-              <button id="checkUpdateBtn" type="button" class="btn btn-secondary">Verificar versão mais recente</button>
-              <button id="runUpdateBtn" type="button" class="btn btn-primary">Atualizar yt-dlp agora</button>
+              <button id="checkUpdateBtn" type="button" class="btn btn-secondary btn-sm">Verificar versão mais recente</button>
+              <button id="runUpdateBtn" type="button" class="btn btn-primary btn-sm">Atualizar yt-dlp agora</button>
             </div>
           </div>
         </div>
       </div>
 
       <div class="modal-footer">
-        <button id="cancelSettingsBtn" type="button" class="btn btn-ghost">Fechar</button>
-        <button id="saveSettingsBtn" type="button" class="btn btn-primary">Salvar alterações</button>
+        <button id="cancelSettingsBtn" type="button" class="btn btn-ghost btn-sm">Fechar</button>
+        <button id="saveSettingsBtn" type="button" class="btn btn-primary btn-sm">Salvar alterações</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal de Player Embutido (Vídeo e Áudio) -->
+  <!-- ==================== MODAL PLAYER CINEMA ==================== -->
   <div id="playerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="playerModalTitle">
     <div class="modal-dialog player-dialog">
       <div class="modal-header">
@@ -724,21 +978,25 @@
           <h2 id="playerModalTitle">Reproduzir mídia</h2>
           <span id="playerFilePath" class="player-path mono"></span>
         </div>
-        <button id="closePlayerBtn" type="button" class="icon-close-btn" title="Fechar player">×</button>
+        <button id="closePlayerBtn" type="button" class="icon-close-btn" title="Fechar player">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="player-stage">
         <video id="embeddedVideo" class="hidden" controls playsinline></video>
         <img id="embeddedGif" class="hidden" alt="Preview animado do GIF" />
         <div id="embeddedAudioWrap" class="audio-player-box hidden">
           <img id="embeddedAudioCover" src="" alt="" class="hidden" />
-          <div class="audio-player-icon" id="embeddedAudioIcon">♪</div>
+          <div class="audio-player-icon" id="embeddedAudioIcon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </div>
           <audio id="embeddedAudio" controls></audio>
         </div>
       </div>
       <div class="modal-footer player-footer">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div class="player-footer-actions">
           <button id="playerShowFolderBtn" type="button" class="btn btn-secondary btn-sm">Mostrar na Pasta</button>
-          <button id="playerOpenExternalBtn" type="button" class="btn btn-secondary btn-sm">Abrir no Player do Windows</button>
+          <button id="playerOpenExternalBtn" type="button" class="btn btn-secondary btn-sm">Player do Windows</button>
           <button id="playerCopyPathBtn" type="button" class="btn btn-ghost btn-sm">Copiar caminho</button>
         </div>
         <button id="playerCloseFooterBtn" type="button" class="btn btn-primary btn-sm">Fechar</button>
@@ -749,6 +1007,6 @@
   <!-- Toasts -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="/app.js?v=1.1.0"></script>
 </body>
 </html>

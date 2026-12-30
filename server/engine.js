@@ -122,7 +122,7 @@ export function buildCommonArgs(settings, opts = {}) {
   }
 
   if (opts.youtubeFallbackClient) {
-    args.push('--extractor-args', 'youtube:player_client=android_vr,web');
+    args.push('--extractor-args', 'youtube:player_client=tv_samsung,web');
   }
 
   return args;

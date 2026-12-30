@@ -1,6 +1,6 @@
 [package]
 name = "velodrop"
-version = "1.0.0"
+version = "1.0.1"
 description = "VeloDrop — Downloader desktop moderno em Rust + Tauri para YouTube, Instagram e TikTok"
 authors = ["VeloDrop"]
 edition = "2021"

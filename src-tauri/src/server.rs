@@ -167,7 +167,7 @@ async fn api_health(State(state): State<AppState>) -> Json<Value> {
     Json(json!({
         "ok": true,
         "app": "VeloDrop (Rust + Tauri)",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "engine": engine,
         "settings": settings,
         "cookiesInfo": cookies_info,

@@ -1,6 +1,6 @@
 {
   "name": "velodrop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Downloader desktop moderno e resiliente para YouTube, Instagram, TikTok e mais",
   "author": "VeloDrop",
   "main": "electron/main.cjs",

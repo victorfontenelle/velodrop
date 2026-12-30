@@ -2,7 +2,7 @@
 
 Aplicativo desktop leve e moderno para baixar vídeos, áudios MP3, GIFs e figurinhas do **YouTube, Instagram (Reels, Posts e Stories), TikTok (sem marca d'água)** e mais de 1.000 sites — alimentado por **`yt-dlp`**, **`FFmpeg`** e **`QuickJS-NG`**.
 
-> **Download pronto para Windows (x64):** baixe o instalador `VeloDrop_1.0.0_x64-setup.exe` diretamente na aba [**Releases**](https://github.com/victorfontenelle/velodrop/releases/latest) — já vem com `yt-dlp`, `FFmpeg` e `QuickJS-NG` embutidos (sem precisar instalar Node.js nem Python).
+> **Download pronto para Windows (x64):** baixe o instalador `VeloDrop_1.0.1_x64-setup.exe` diretamente na aba [**Releases**](https://github.com/victorfontenelle/velodrop/releases/latest) — já vem com `yt-dlp`, `FFmpeg` e `QuickJS-NG` embutidos (sem precisar instalar Node.js nem Python).
 
 ---
 
@@ -56,7 +56,7 @@ node scripts/install-slim-binaries.js
 npm run build:rust
 ```
 
-O instalador gerado ficará em `src-tauri/target/release/bundle/nsis/VeloDrop_1.0.0_x64-setup.exe`.
+O instalador gerado ficará em `src-tauri/target/release/bundle/nsis/VeloDrop_1.0.1_x64-setup.exe`.
 
 ### Rodar via Node.js (modo desenvolvimento rápido)
 

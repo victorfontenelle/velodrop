@@ -187,7 +187,7 @@ pub fn build_common_args(paths: &AppPaths, settings: &Settings, opts: &StrategyO
 
     if opts.youtube_fallback_client {
         args.push("--extractor-args".into());
-        args.push("youtube:player_client=android_vr,web".into());
+        args.push("youtube:player_client=tv_samsung,web".into());
     }
 
     args

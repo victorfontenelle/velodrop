@@ -11,8 +11,8 @@ import {
   getYtDlpUpdateTargetPath
 } from './config.js';
 
-const GITHUB_LATEST_API = 'https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest';
-const YTDLP_DOWNLOAD_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe';
+const GITHUB_LATEST_API = 'https://api.github.com/repos/yt-dlp/yt-dlp-nightly-builds/releases/latest';
+const YTDLP_DOWNLOAD_URL = 'https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/yt-dlp.exe';
 
 let updateInProgress = false;
 

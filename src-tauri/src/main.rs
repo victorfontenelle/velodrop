@@ -8,13 +8,44 @@ mod server;
 mod updater;
 mod windows_tools;
 
-use crate::config::AppPaths;
+use crate::config::{load_settings, AppPaths};
 use crate::queue::DownloadQueue;
 use crate::server::start_embedded_server;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tauri::window::Color;
 use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
+
+#[cfg(target_os = "windows")]
+fn apply_windows_titlebar_theme(window: &tauri::WebviewWindow, dark: bool) {
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmSetWindowAttribute(
+            hwnd: isize,
+            dw_attribute: u32,
+            pv_attribute: *const std::ffi::c_void,
+            cb_attribute: u32,
+        ) -> i32;
+    }
+
+    if let Ok(hwnd) = window.hwnd() {
+        let raw_hwnd = hwnd.0 as isize;
+        let dark_mode: i32 = if dark { 1 } else { 0 };
+        // COLORREF = 0x00BBGGRR (#0C0C0F Obsidian dark | #EFEFF3 Porcelain light)
+        let caption_color: u32 = if dark { 0x000F0C0C } else { 0x00F3EFEF };
+        let text_color: u32 = if dark { 0x00D4D4D8 } else { 0x0018181B };
+        let border_color: u32 = if dark { 0x00241F1F } else { 0x00DCDCE0 };
+        unsafe {
+            let _ = DwmSetWindowAttribute(raw_hwnd, 20, &dark_mode as *const _ as _, 4);
+            let _ = DwmSetWindowAttribute(raw_hwnd, 35, &caption_color as *const _ as _, 4);
+            let _ = DwmSetWindowAttribute(raw_hwnd, 36, &text_color as *const _ as _, 4);
+            let _ = DwmSetWindowAttribute(raw_hwnd, 34, &border_color as *const _ as _, 4);
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn apply_windows_titlebar_theme(_window: &tauri::WebviewWindow, _dark: bool) {}
 
 fn resolve_bundled_bin_dir(resource_dir: Option<PathBuf>) -> PathBuf {
     let mut candidates = Vec::new();
@@ -59,7 +90,7 @@ fn main() {
             let bin_dir = resolve_bundled_bin_dir(None);
             let paths = AppPaths::new(data_dir, bin_dir);
             let queue = DownloadQueue::new(paths.clone());
-            let (url, _srv) = start_embedded_server(paths, Arc::clone(&queue))
+            let (url, _srv) = start_embedded_server(paths, Arc::clone(&queue), None)
                 .await
                 .expect("start server");
             println!("VELODROP_BOOT_URL={url}");
@@ -92,9 +123,22 @@ fn main() {
 
             *queue_holder.lock().unwrap() = Some(Arc::clone(&queue));
 
+            let initial_dark = load_settings(&paths).theme != "light";
+            let win_slot: Arc<Mutex<Option<tauri::WebviewWindow>>> = Arc::new(Mutex::new(None));
+            let win_slot_cb = Arc::clone(&win_slot);
+            let theme_cb = Arc::new(move |theme: &str| {
+                let dark = theme != "light";
+                if let Ok(guard) = win_slot_cb.lock() {
+                    if let Some(w) = guard.as_ref() {
+                        apply_windows_titlebar_theme(w, dark);
+                    }
+                }
+            });
+
             let (url, _server_handle) = tauri::async_runtime::block_on(start_embedded_server(
                 paths,
                 Arc::clone(&queue),
+                Some(theme_cb),
             ))
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
 
@@ -102,13 +146,24 @@ fn main() {
                 .parse()
                 .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, format!("{e}")))?;
 
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::External(parsed_url))
-                .title("VeloDrop — Media Studio")
+            let bg_color = if initial_dark {
+                Color(9, 9, 11, 255)
+            } else {
+                Color(246, 246, 248, 255)
+            };
+
+            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(parsed_url))
+                .title("VeloDrop")
                 .inner_size(1240.0, 840.0)
                 .min_inner_size(820.0, 620.0)
                 .center()
-                .background_color(Color(9, 9, 11, 255))
+                .background_color(bg_color)
                 .build()?;
+
+            apply_windows_titlebar_theme(&window, initial_dark);
+            if let Ok(mut guard) = win_slot.lock() {
+                *guard = Some(window);
+            }
 
             Ok(())
         })

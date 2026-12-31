@@ -62,16 +62,19 @@ impl ThumbCache {
     }
 }
 
+pub type ThemeCallback = Arc<dyn Fn(&str) + Send + Sync>;
+
 #[derive(Clone)]
 pub struct AppState {
     pub paths: AppPaths,
     pub queue: Arc<DownloadQueue>,
     thumb_cache: Arc<Mutex<ThumbCache>>,
     http: reqwest::Client,
+    on_theme: Option<ThemeCallback>,
 }
 
 impl AppState {
-    pub fn new(paths: AppPaths, queue: Arc<DownloadQueue>) -> Self {
+    pub fn new(paths: AppPaths, queue: Arc<DownloadQueue>, on_theme: Option<ThemeCallback>) -> Self {
         let http = reqwest::Client::builder()
             .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
             .timeout(Duration::from_secs(12))
@@ -83,6 +86,7 @@ impl AppState {
             queue,
             thumb_cache: Arc::new(Mutex::new(ThumbCache::new())),
             http,
+            on_theme,
         }
     }
 }
@@ -90,8 +94,9 @@ impl AppState {
 pub async fn start_embedded_server(
     paths: AppPaths,
     queue: Arc<DownloadQueue>,
+    on_theme: Option<ThemeCallback>,
 ) -> Result<(String, tokio::task::JoinHandle<()>), String> {
-    let state = AppState::new(paths, queue);
+    let state = AppState::new(paths, queue, on_theme);
 
     let app = Router::new()
         .route("/", get(serve_index))
@@ -548,14 +553,19 @@ async fn api_settings_put(
     let mut settings = load_settings(&state.paths);
     settings.apply_patch(patch);
     match save_settings(&state.paths, &settings) {
-        Ok(()) => (
-            StatusCode::OK,
-            Json(json!({
-                "ok": true,
-                "settings": settings,
-                "cookiesInfo": state.paths.cookies_info()
-            })),
-        ),
+        Ok(()) => {
+            if let Some(cb) = &state.on_theme {
+                cb(&settings.theme);
+            }
+            (
+                StatusCode::OK,
+                Json(json!({
+                    "ok": true,
+                    "settings": settings,
+                    "cookiesInfo": state.paths.cookies_info()
+                })),
+            )
+        }
         Err(e) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({ "ok": false, "error": e })),
